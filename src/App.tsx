@@ -5,9 +5,7 @@ import { emptyShop, slugify, type Shop, type ShopLink } from './lib/types';
 import { exportPdf, exportPng } from './lib/print';
 import { Activity, ArrowUpRight, Check, ChevronRight, CircleHelp, Copy, Download, ExternalLink, Link2, LogOut, Menu, MessageCircle, Instagram, Pencil, Plus, QrCode, Search, Settings, ShieldCheck, Smartphone, Store, Trash2, Users, X, Zap, Wallet, Award } from 'lucide-react';
 
-// यहाँ आपकी एडमिन ईमेल है (सिर्फ इसी ईमेल पर पूरा एडमिन डैशबोर्ड खुलेगा)
 const ADMIN_EMAIL = 'rvsaini35184@gmail.com';
-// प्रति दुकान वर्कर का कमीशन (रुपये में)
 const COMMISSION_PER_SHOP = 100;
 
 const baseUrl = () => window.location.origin;
@@ -34,7 +32,7 @@ function App(){
  const [customers,setCustomers]=useState<any[]>([]);
 
  const isPublic=window.location.pathname.startsWith('/shop/');
- const publicSlug=window.location.pathname.split('/')[2];
+ const publicSlug=window.location.pathname.split('/')[2] || '';
 
  useEffect(()=>{
    if(!configured){setAuthLoading(false);return;}
@@ -46,7 +44,7 @@ function App(){
  useEffect(()=>{ if(session) loadData(); },[session]);
  useEffect(()=>{ if(notice){const t=setTimeout(()=>setNotice(''),3500);return()=>clearTimeout(t)} },[notice]);
 
- const userEmail = session?.user?.email?.toLowerCase() || '';
+ const userEmail = (session?.user?.email || '').toLowerCase();
  const isAdmin = userEmail === ADMIN_EMAIL.toLowerCase();
 
  async function loadData(){
@@ -132,7 +130,7 @@ function App(){
 
  const filtered=shops.filter(s=>s.name.toLowerCase().includes(search.toLowerCase())||s.slug.includes(search.toLowerCase())||s.mobile.includes(search));
 
- const workerStats = Object.values(
+ const workerStats:any[] = Object.values(
    shops.reduce((acc:any, shop:any) => {
      const email = shop.created_by_email || 'Admin';
      if (email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) return acc;
@@ -147,9 +145,9 @@ function App(){
  if(authLoading)return <div className="center-screen"><div className="spinner"/></div>;
  if(!session)return <Login email={loginEmail} setEmail={setLoginEmail} password={loginPassword} setPassword={setLoginPassword} onSubmit={login} error={loginError}/>;
 
- // ==================== WORKER VIEW (सिर्फ वर्कर के लिए) ====================
  if(!isAdmin){
    const myCommission = shops.reduce((sum:number, s:any) => sum + Number(s.commission_amount || COMMISSION_PER_SHOP), 0);
+   const workerInitial = userEmail ? userEmail.charAt(0).toUpperCase() : 'W';
    return <div className="app-shell">
      <aside className={`sidebar ${mobileNav?'show':''}`}>
        <div className="brand"><div className="brand-mark"><Zap size={22}/></div><div><b>TAPREVIEW <span>PRO</span></b><small>WORKER PORTAL</small></div><button className="icon-btn close-nav" onClick={()=>setMobileNav(false)}><X/></button></div>
@@ -160,7 +158,7 @@ function App(){
        </nav>
        <div className="sidebar-bottom">
          <div className="user-row">
-           <div className="avatar">{(userEmail||'W')[0].toUpperCase()}</div>
+           <div className="avatar">{workerInitial}</div>
            <div className="user-info"><b>Field Worker</b><small>{userEmail}</small></div>
            <button className="icon-btn" title="Sign out" onClick={logout}><LogOut size={17}/></button>
          </div>
