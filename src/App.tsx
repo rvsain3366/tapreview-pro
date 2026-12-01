@@ -36,8 +36,6 @@ function App(){
  if(authLoading)return <div className="center-screen"><div className="spinner"/></div>;
  if(!session)return <Login email={loginEmail} setEmail={setLoginEmail} password={loginPassword} setPassword={setLoginPassword} onSubmit={login} error={loginError}/>;
  if(!isAdmin)return <WorkerView userEmail={userEmail} shops={shops} commission={COMMISSION} openNew={openNew} openEdit={openEdit} deleteShop={deleteShop} setSelected={setSelected} logout={logout} mobileNav={mobileNav} setMobileNav={setMobileNav} notice={notice} modal={modal} ShopModal={ShopModal} form={form} setForm={setForm} update={update} addLink={addLink} changeLink={changeLink} setModal={setModal} saveShop={saveShop} busy={busy} editing={editing} selected={selected} ShopDetail={ShopDetail} ShopTable={ShopTable}/>;
-1. गया Part 2 पेस्ट कर दें:
-tsx
  const adminInitial=(session?.user?.email||'A').charAt(0).toUpperCase();
  return <div className="app-shell">
   <aside className={`sidebar ${mobileNav?'show':''}`}><div className="brand"><div className="brand-mark"><Zap size={22}/></div><div><b>TAPREVIEW <span>PRO</span></b><small>RAVKIRKESH PLATFORM</small></div><button className="icon-btn close-nav" onClick={()=>setMobileNav(false)}><X/></button></div><div className="workspace"><span className="workspace-dot"/> Admin Workspace <ChevronRight size={14}/></div><div className="nav-label">WORKSPACE</div><nav>
