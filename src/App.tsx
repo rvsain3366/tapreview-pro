@@ -1,4 +1,4 @@
-tsx
+
 import { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { supabase, configured } from './lib/supabase';
