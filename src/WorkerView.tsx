@@ -1,4 +1,4 @@
-tsx
+
 import { Activity, Award, Check, ChevronRight, LogOut, Menu, Plus, Store, Wallet, X, Zap } from 'lucide-react';
 
 export function WorkerView(props: any) {
