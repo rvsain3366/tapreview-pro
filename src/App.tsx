@@ -1,4 +1,4 @@
-tsx
+
 import { useEffect, useState } from 'react';
 import { supabase, configured } from './lib/supabase';
 import { emptyShop, slugify } from './lib/types';
