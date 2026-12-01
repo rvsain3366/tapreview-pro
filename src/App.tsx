@@ -1,189 +1,56 @@
-import { useEffect, useRef, useState } from 'react';
-import QRCode from 'qrcode';
-import { supabase, configured } from './lib/supabase';
-import { emptyShop, slugify, type Shop, type ShopLink } from './lib/types';
-import { exportPdf, exportPng } from './lib/print';
-import { Activity, ArrowUpRight, Check, ChevronRight, CircleHelp, Copy, Download, ExternalLink, Link2, LogOut, Menu, MessageCircle, Instagram, Pencil, Plus, QrCode, Search, Settings, ShieldCheck, Smartphone, Store, Trash2, Users, X, Zap, Wallet, Award } from 'lucide-react';
-
-const ADMIN_EMAIL = 'rvsaini35184@gmail.com';
-const COMMISSION_PER_SHOP = 100;
-
-const baseUrl = () => window.location.origin;
-const linkFields = [
-  ['google_review_url','Google Review','⭐'],['whatsapp_url','WhatsApp','💬'],['instagram_url','Instagram','◎'],['facebook_url','Facebook','f'],['youtube_url','YouTube','▶'],['website_url','Website','🌐']
-] as const;
-
-function App(){
- const [session,setSession]=useState<any>(null);
- const [authLoading,setAuthLoading]=useState(true);
- const [shops,setShops]=useState<any[]>([]);
- const [active,setActive]=useState('dashboard');
- const [search,setSearch]=useState('');
- const [editing,setEditing]=useState<any>(null);
- const [form,setForm]=useState<any>(emptyShop());
- const [modal,setModal]=useState(false);
- const [busy,setBusy]=useState(false);
- const [notice,setNotice]=useState('');
- const [loginEmail,setLoginEmail]=useState('');
- const [loginPassword,setLoginPassword]=useState('');
- const [loginError,setLoginError]=useState('');
- const [mobileNav,setMobileNav]=useState(false);
- const [selected,setSelected]=useState<any>(null);
- const [customers,setCustomers]=useState<any[]>([]);
-
- const isPublic=window.location.pathname.startsWith('/shop/');
- const publicSlug=window.location.pathname.split('/')[2] || '';
-
- useEffect(()=>{
-   if(!configured){setAuthLoading(false);return;}
-   supabase!.auth.getSession().then(({data})=>{setSession(data.session);setAuthLoading(false)});
-   const {data:{subscription}}=supabase!.auth.onAuthStateChange((_e,s)=>setSession(s));
-   return ()=>subscription.unsubscribe();
- },[]);
-
- useEffect(()=>{ if(session) loadData(); },[session]);
- useEffect(()=>{ if(notice){const t=setTimeout(()=>setNotice(''),3500);return()=>clearTimeout(t)} },[notice]);
-
- const userEmail = (session?.user?.email || '').toLowerCase();
- const isAdmin = userEmail === ADMIN_EMAIL.toLowerCase();
-
- async function loadData(){
-   if(!supabase)return;
-   const {data,error}=await supabase.from('shops').select('*,shop_links(*)').order('created_at',{ascending:false});
-   if(error){setNotice(error.message);return;}
-   const allShops = (data||[]).map((x:any)=>({...x,links:x.shop_links||[]}));
-   
-   if(isAdmin){
-     setShops(allShops);
-   } else {
-     setShops(allShops.filter((s:any)=> (s.created_by_email||'').toLowerCase() === userEmail));
-   }
-
-   const c=await supabase.from('customers').select('*').order('created_at',{ascending:false});
-   if(!c.error)setCustomers(c.data||[]);
- }
-
- async function login(e:React.FormEvent){
-   e.preventDefault();setLoginError('');
-   if(!supabase){setLoginError('Supabase setup is required.');return;}
-   const {error}=await supabase.auth.signInWithPassword({email:loginEmail,password:loginPassword});
-   if(error)setLoginError(error.message);
- }
-
- async function logout(){await supabase?.auth.signOut();setSession(null);setShops([]);}
- function openNew(){setEditing(null);setForm(emptyShop());setModal(true)}
- function openEdit(s:any){setEditing(s);setForm({...s,links:s.links||[]});setModal(true)}
- function update(k:string,v:string){setForm((f:any)=>({...f,[k]:v,...(k==='name'&&!editing?{slug:slugify(v)}:{})}));}
- function addLink(){setForm((f:any)=>({...f,links:[...(f.links||[]),{title:'New link',url:'',icon:'🔗'}]}));}
- function changeLink(i:number,k:string,v:string){setForm((f:any)=>({...f,links:f.links.map((l:ShopLink,j:number)=>j===i?{...l,[k]:v}:l)}));}
-
- async function saveShop(e:React.FormEvent){
-   e.preventDefault();if(!supabase)return;setBusy(true);
-   const payload:any={
-     name:form.name.trim(),
-     slug:slugify(form.slug||form.name),
-     owner_name:form.owner_name,
-     mobile:form.mobile,
-     logo_url:form.logo_url,
-     address:form.address,
-     google_review_url:form.google_review_url,
-     whatsapp_url:form.whatsapp_url,
-     instagram_url:form.instagram_url,
-     facebook_url:form.facebook_url,
-     youtube_url:form.youtube_url,
-     website_url:form.website_url
-   };
-   
-   if(!editing){
-     payload.created_by_email = userEmail;
-     payload.commission_amount = isAdmin ? 0 : COMMISSION_PER_SHOP;
-   }
-
-   let id=editing?.id;let error:any=null;
-   if(editing){
-     const r=await supabase.from('shops').update(payload).eq('id',id);error=r.error;
-   }else{
-     const r=await supabase.from('shops').insert(payload).select().single();error=r.error;id=r.data?.id;
-   }
-   if(!error&&id){
-     await supabase.from('shop_links').delete().eq('shop_id',id);
-     const links=(form.links||[]).filter((l:ShopLink)=>l.title.trim()&&l.url.trim()).map((l:ShopLink,i:number)=>({shop_id:id,title:l.title,url:l.url,icon:l.icon||'🔗',sort_order:i}));
-     if(links.length){const r=await supabase.from('shop_links').insert(links);error=r.error;}
-   }
-   setBusy(false);
-   if(error){setNotice(error.message);return;}
-   setModal(false);setNotice('Shop saved successfully');loadData();
- }
-
- async function deleteShop(s:any){
-   if(!confirm(`Delete ${s.name}? This cannot be undone.`))return;
-   const {error}=await supabase!.from('shops').delete().eq('id',s.id);
-   if(error)setNotice(error.message);else{setNotice('Shop deleted');loadData();}
- }
-
- async function addCustomer(e:React.FormEvent<HTMLFormElement>){
-   e.preventDefault();if(!supabase)return;
-   const fd=new FormData(e.currentTarget);
-   const {error}=await supabase.from('customers').insert({name:fd.get('name'),mobile:fd.get('mobile'),shop_id:fd.get('shop_id')||null,notes:fd.get('notes')});
-   if(error)setNotice(error.message);else{setNotice('Customer saved');e.currentTarget.reset();loadData();}
+e(error.message);else{setNotice('Customer saved');e.currentTarget.reset();loadData();}
  }
 
  const filtered=shops.filter(s=>s.name.toLowerCase().includes(search.toLowerCase())||s.slug.includes(search.toLowerCase())||s.mobile.includes(search));
-
- const workerStats:any[] = Object.values(
-   shops.reduce((acc:any, shop:any) => {
-     const email = shop.created_by_email || 'Admin';
-     if (email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) return acc;
-     if (!acc[email]) acc[email] = { email, count: 0, commission: 0 };
-     acc[email].count += 1;
-     acc[email].commission += Number(shop.commission_amount || COMMISSION_PER_SHOP);
-     return acc;
-   }, {})
- );
+ const workerStats:any[] = Object.values(shops.reduce((acc:any, shop:any) => {
+   const email = shop.created_by_email || 'Admin';
+   if (email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) return acc;
+   if (!acc[email]) acc[email] = { email, count: 0, commission: 0 };
+   acc[email].count += 1;
+   acc[email].commission += Number(shop.commission_amount || COMMISSION_PER_SHOP);
+   return acc;
+ }, {}));
 
  if(isPublic)return <PublicPage slug={publicSlug}/>;
  if(authLoading)return <div className="center-screen"><div className="spinner"/></div>;
- if(!session)return <Login email={loginEmail} setEmail={setLoginEmail} password={loginPassword} setPassword={setLoginPassword} onSubmit={login} error={loginError}/>;
-
+ if(!session)return <Login email={loginEmail} setEmail={setLoginEmail} password={loginPassword} setPassword={setLoginPassword} onSubmit={login} error={loginError}/>;tsx
  if(!isAdmin){
    const myCommission = shops.reduce((sum:number, s:any) => sum + Number(s.commission_amount || COMMISSION_PER_SHOP), 0);
    const workerInitial = userEmail ? userEmail.charAt(0).toUpperCase() : 'W';
    return <div className="app-shell">
-     <aside className={`sidebar ${mobileNav?'show':''}`}>
-       <div className="brand"><div className="brand-mark"><Zap size={22}/></div><div><b>TAPREVIEW <span>PRO</span></b><small>WORKER PORTAL</small></div><button className="icon-btn close-nav" onClick={()=>setMobileNav(false)}><X/></button></div>
-       <div className="workspace"><span className="workspace-dot"/> Field Partner <ChevronRight size={14}/></div>
-       <div className="nav-label">MY WORK</div>
-       <nav>
-         <NavItem icon={<Activity/>} label="My Dashboard" active={true} onClick={()=>setMobileNav(false)}/>
-       </nav>
-       <div className="sidebar-bottom">
-         <div className="user-row">
-           <div className="avatar">{workerInitial}</div>
-           <div className="user-info"><b>Field Worker</b><small>{userEmail}</small></div>
-           <button className="icon-btn" title="Sign out" onClick={logout}><LogOut size={17}/></button>
-         </div>
-       </div>
-     </aside>
+     <aside className={`sidebar ${mobileNav?'show':''}`}><div className="brand"><div className="brand-mark"><Zap size={22}/></div><div><b>TAPREVIEW <span>PRO</span></b><small>WORKER PORTAL</small></div><button className="icon-btn close-nav" onClick={()=>setMobileNav(false)}><X/></button></div><div className="workspace"><span className="workspace-dot"/> Field Partner <ChevronRight size={14}/></div><div className="nav-label">MY WORK</div><nav><NavItem icon={<Activity/>} label="My Dashboard" active={true} onClick={()=>setMobileNav(false)}/></nav><div className="sidebar-bottom"><div className="user-row"><div className="avatar">{workerInitial}</div><div className="user-info"><b>Field Worker</b><small>{userEmail}</small></div><button className="icon-btn" title="Sign out" onClick={logout}><LogOut size={17}/></button></div></div></aside>
      {mobileNav&&<div className="scrim" onClick={()=>setMobileNav(false)}/>}
-     <main className="main">
-       <header className="topbar">
-         <button className="icon-btn mobile-menu" onClick={()=>setMobileNav(true)}><Menu/></button>
-         <div className="crumb">Worker Portal <ChevronRight size={14}/> <b>My Work & Commission</b></div>
-         <div className="top-actions"><span className="live-pill"><i/> Active Partner</span></div>
-       </header>
-       <div className="content">
-         <div className="page-heading">
-           <div><div className="eyebrow">PARTNER WORKSPACE</div><h1>Welcome, Partner<span className="blue-dot">.</span></h1><p>Add new shops and track your daily work & commission.</p></div>
-           <button className="primary-btn" onClick={openNew}><Plus size={18}/> Add New Shop</button>
-         </div>
-         <div className="stat-grid">
-           <Stat icon={<Store/>} label="My Total Shops" value={shops.length.toString()} note="Shops registered by you"/>
-           <Stat icon={<Wallet/>} label="Total Commission" value={`₹${myCommission}`} note={`₹${COMMISSION_PER_SHOP} per shop`} green/>
-           <Stat icon={<Award/>} label="Account Status" value="Verified" note={userEmail}/>
-         </div>
-         <div className="section-head"><div><h2>My Registered Shops</h2><p>Only shops added by your account are visible here.</p></div></div>
-         <ShopTable shops={shops} onEdit={openEdit} onDelete={deleteShop} onSelect={setSelected} isAdmin={false}/>
-       </div>
+     <main className="main"><header className="topbar"><button className="icon-btn mobile-menu" onClick={()=>setMobileNav(true)}><Menu/></button><div className="crumb">Worker Portal <ChevronRight size={14}/> <b>My Work & Commission</b></div><div className="top-actions"><span className="live-pill"><i/> Active Partner</span></div></header>
+       <div className="content"><div className="page-heading"><div><div className="eyebrow">PARTNER WORKSPACE</div><h1>Welcome, Partner<span className="blue-dot">.</span></h1><p>Add new shops and track your daily work & commission.</p></div><button className="primary-btn" onClick={openNew}><Plus size={18}/> Add New Shop</button></div><div className="stat-grid"><Stat icon={<Store/>} label="My Total Shops" value={shops.length.toString()} note="Shops registered by you"/><Stat icon={<Wallet/>} label="Total Commission" value={`₹${myCommission}`} note={`₹${COMMISSION_PER_SHOP} per shop`} green/><Stat icon={<Award/>} label="Account Status" value="Verified" note={userEmail}/></div><div className="section-head"><div><h2>My Registered Shops</h2><p>Only shops added by your account are visible here.</p></div></div><ShopTable shops={shops} onEdit={openEdit} onDelete={deleteShop} onSelect={setSelected} isAdmin={false}/></div>
        <footer className="app-footer">TapReview Pro <span>·</span> Powered By RAVKIRKESH</footer>
      </main>
      {notice&&<div className="toast"><Check size={17}/>{notice}</div>}
+     {modal&&<ShopModal form={form} setForm={setForm} update={update} addLink={addLink} changeLink={changeLink} onClose={()=>setModal(false)} onSubmit={saveShop} busy={busy} editing={!!editing}/>}
+     {selected&&<ShopDetail shop={selected} onClose={()=>setSelected(null)} onEdit={()=>{setSelected(null);openEdit(selected)}}/>}
+   </div>;
+ }
+
+ const adminInitial = (session?.user?.email || 'A').charAt(0).toUpperCase();
+ return <div className="app-shell">
+  <aside className={`sidebar ${mobileNav?'show':''}`}><div className="brand"><div className="brand-mark"><Zap size={22}/></div><div><b>TAPREVIEW <span>PRO</span></b><small>RAVKIRKESH PLATFORM</small></div><button className="icon-btn close-nav" onClick={()=>setMobileNav(false)}><X/></button></div><div className="workspace"><span className="workspace-dot"/> Admin Workspace <ChevronRight size={14}/></div><div className="nav-label">WORKSPACE</div><nav><NavItem icon={<Activity/>} label="Overview" active={active==='dashboard'} onClick={()=>{setActive('dashboard');setMobileNav(false)}}/><NavItem icon={<Award/>} label="Workers & Commission" active={active==='workers'} onClick={()=>{setActive('workers');setMobileNav(false)}}/><NavItem icon={<Store/>} label="All Shops" active={active==='shops'} onClick={()=>{setActive('shops');setMobileNav(false)}}/><NavItem icon={<Users/>} label="Customers" active={active==='customers'} onClick={()=>{setActive('customers');setMobileNav(false)}}/></nav><div className="nav-label settings-label">PREFERENCES</div><nav><NavItem icon={<Settings/>} label="Settings & Setup" active={active==='settings'} onClick={()=>{setActive('settings');setMobileNav(false)}}/><a href="/card-maker.html" className="nav-item" style={{textDecoration:'none', display:'flex', alignItems:'center', gap:'10px', padding:'10px 14px', color:'#60a5fa', fontWeight:'bold'}}><span>🎨</span><span>Card Design Maker</span></a></nav><div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><CircleHelp size={18}/></div><b>Need a hand?</b><p>Check the setup guide to connect your platform.</p><button onClick={()=>setActive('settings')}>View setup guide <ArrowUpRight size={14}/></button></div><div className="user-row"><div className="avatar">{adminInitial}</div><div className="user-info"><b>Administrator</b><small>{session.user.email}</small></div><button className="icon-btn" title="Sign out" onClick={logout}><LogOut size={17}/></button></div></div></aside>
+  {mobileNav&&<div className="scrim" onClick={()=>setMobileNav(false)}/>}
+  <main className="main"><header className="topbar"><button className="icon-btn mobile-menu" onClick={()=>setMobileNav(true)}><Menu/></button><div className="crumb">Workspace <ChevronRight size={14}/> <b>{active==='dashboard'?'Overview':active==='workers'?'Workers & Commission':active==='shops'?'All Shops':active==='customers'?'Customers':'Settings & Setup'}</b></div><div className="top-actions"><span className="live-pill"><i/> Admin Online</span><div className="top-avatar">A</div></div></header>
+   <div className="content">
+    {active==='dashboard'&&<><div className="page-heading"><div><div className="eyebrow">YOUR BUSINESS AT A GLANCE</div><h1>Welcome back<span className="blue-dot">.</span></h1><p>Here’s what’s happening across your TapReview network & team.</p></div><button className="primary-btn" onClick={openNew}><Plus size={18}/> Add new shop</button></div><div className="stat-grid"><Stat icon={<Store/>} label="Total shops" value={shops.length.toString()} note="Admin + All Workers"/><Stat icon={<Award/>} label="Active Workers" value={workerStats.length.toString()} note="Team members working"/><Stat icon={<Users/>} label="Customers" value={customers.length.toString()} note="Saved customer records"/><Stat icon={<ShieldCheck/>} label="Platform status" value="Ready" note={configured?'Database connected':'Setup required'} green/></div><div className="section-head"><div><h2>Recent shops (All Team)</h2><p>See which worker added which shop.</p></div><button className="text-btn" onClick={()=>setActive('shops')}>View all shops <ArrowUpRight size={15}/></button></div><ShopTable shops={shops.slice(0,5)} onEdit={openEdit} onDelete={deleteShop} onSelect={setSelected} isAdmin={true}/></>}
+    {active==='workers'&&<><div className="page-heading"><div><div className="eyebrow">TEAM PERFORMANCE</div><h1>Workers & Commission<span className="blue-dot">.</span></h1><p>Track total shops added by each worker and their earned commission.</p></div></div><div className="table-card"><table><thead><tr><th>WORKER EMAIL</th><th>SHOPS ADDED</th><th>COMMISSION RATE</th><th>TOTAL EARNED</th></tr></thead><tbody>{workerStats.map((w:any)=>(<tr key={w.email}><td><b>{w.email}</b></td><td><span className="status"><i/> {w.count} Shops</span></td><td>₹{COMMISSION_PER_SHOP} / shop</td><td><b style={{color:'#16a34a'}}>₹{w.commission}</b></td></tr>))}{!workerStats.length&&<tr><td colSpan={4} className="empty-cell">No worker activity yet. Create a worker email in Supabase Authentication to get started.</td></tr>}</tbody></table></div></>}
+    {active==='shops'&&<><div className="page-heading"><div><div className="eyebrow">SHOP MANAGEMENT</div><h1>All shops<span className="blue-dot">.</span></h1><p>One place to manage every business profile and destination.</p></div><button className="primary-btn" onClick={openNew}><Plus size={18}/> Add new shop</button></div><div className="toolbar"><div className="searchbox"><Search size={17}/><input placeholder="Search by shop, slug or mobile..." value={search} onChange={e=>setSearch(e.target.value)}/></div><span className="result-count">{filtered.length} {filtered.length===1?'shop':'shops'}</span></div><ShopTable shops={filtered} onEdit={openEdit} onDelete={deleteShop} onSelect={setSelected} isAdmin={true}/></>}
+    {active==='customers'&&<><div className="page-heading"><div><div className="eyebrow">CUSTOMER DIRECTORY</div><h1>Customers<span className="blue-dot">.</span></h1><p>Keep customer contact details organized by shop.</p></div></div><div className="customer-form card"><h3>Add customer record</h3><form onSubmit={addCustomer} className="customer-fields"><input name="name" placeholder="Customer name" required/><input name="mobile" placeholder="Mobile number"/><select name="shop_id"><option value="">Select shop (optional)</option>{shops.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select><input name="notes" placeholder="Notes (optional)"/><button className="primary-btn"><Plus size={16}/> Save customer</button></form></div><div className="table-card"><table><thead><tr><th>Customer</th><th>Mobile</th><th>Shop</th><th>Added</th></tr></thead><tbody>{customers.map(c=><tr key={c.id}><td><b>{c.name}</b></td><td>{c.mobile||'—'}</td><td>{shops.find(s=>s.id===c.shop_id)?.name||'—'}</td><td>{new Date(c.created_at).toLocaleDateString()}</td></tr>)}{!customers.length&&<tr><td colSpan={4} className="empty-cell">No customer records yet.</td></tr>}</tbody></table></div></>}
+    {active==='settings'&&<SettingsPage/>}
+   </div><footer className="app-footer">TapReview Pro <span>·</span> Powered By RAVKIRKESH <span className="footer-right">Secure business tools, made simple.</span></footer>
+  </main>tsx
+  {notice&&<div className="toast"><Check size={17}/>{notice}</div>}
+  {modal&&<ShopModal form={form} setForm={setForm} update={update} addLink={addLink} changeLink={changeLink} onClose={()=>setModal(false)} onSubmit={saveShop} busy={busy} editing={!!editing}/>}
+  {selected&&<ShopDetail shop={selected} onClose={()=>setSelected(null)} onEdit={()=>{setSelected(null);openEdit(selected)}}/>}
+ </div>;
+}
+function NavItem({icon,label,active,onClick}:{icon:any,label:string,active:boolean,onClick:()=>void}){return <button className={`nav-item ${active?'active':''}`} onClick={onClick}>{icon}<span>{label}</span>{active&&<i/>}</button>}
+function Stat({icon,label,value,note,green}:{icon:any,label:string,value:string,note:string,green?:boolean}){return <div className="stat-card"><div className={`stat-icon ${green?'green':''}`}>{icon}</div><div className="stat-label">{label}</div><div className="stat-value">{value}</div><div className="stat-note">{note}</div></div>}
+function ShopTable({shops,onEdit,onDelete,onSelect,isAdmin}:{shops:any[],onEdit:(s:any)=>void,onDelete:(s:any)=>void,onSelect:(s:any)=>void,isAdmin?:boolean}){return <div className="table-card"><table><thead><tr><th>SHOP DETAILS</th><th>OWNER / MOBILE</th>{isAdmin&&<th>ADDED BY</th>}<th>PUBLIC PAGE</th><th className="right">ACTIONS</th></tr></thead><tbody>{shops.map(s=><tr key={s.id}><td><div className="shop-cell"><div className="shop-logo">{s.logo_url?<img src={s.logo_url}/>:<Store size={18}/>}</div><div><b>{s.name}</b><small>/{s.slug}</small></div></div></td><td><b className="owner-name">{s.owner_name||'—'}</b><small className="muted-block">{s.mobile||'No mobile'}</small></td>{isAdmin&&<td><small>{s.created_by_email || 'Admin'}</small></td>}<td><button className="url-chip" onClick={()=>onSelect(s)}><Link2 size={13}/>{`/shop/${s.slug}`}</button></td><td><div className="row-actions"><button className="icon-btn" title="View QR and print" onClick={()=>onSelect(s)}><QrCode size={16}/></button><button className="icon-btn" title="Edit" onClick={()=>onEdit(s)}><Pencil size={16}/></button>{isAdmin&&<button className="icon-btn danger" title="Delete" onClick={()=>onDelete(s)}><Trash2 size={16}/></button>}</div></td></tr>)}{!shops.length&&<tr><td colSpan={isAdmin?5:4}><div className="empty-state"><div className="empty-icon"><Store/></div><b>No shops yet</b><p>Add your first shop to generate its unique review page and QR code.</p></div></td></tr>}</tbody></table></div>}
+function Login({email,setEmail,password,setPassword,onSubmit,error}:{email:string,setEmail:(s:string)=>void,password:string,setPassword:(s:string)=>void,onSubmit:(e:React.FormEvent)=>void,error:string}){return <div className="login-screen"><div className="login-art"><div className="login-brand"><div className="brand-mark"><Zap/></div><b>TAPREVIEW <span>PRO</span></b></div><div className="art-content"><div className="eyebrow light">RAVKIRKESH BUSINESS PLATFORM</div><h1>Make every<br/>connection <em>count.</em></h1><p>One tap. One scan. A smarter way to connect customers with the businesses they love.</p><div className="art-cards"><div><QrCode/><b>Smart QR</b><small>One page, every link</small></div><div><Smartphone/><b>NFC Ready</b><small>Tap to connect</small></div><div><Store/><b>Multi-shop</b><small>All in one place</small></div></div></div><div className="art-footer">© {new Date().getFullYear()} RAVKIRKESH · TAPREVIEW PRO</div></div><div className="login-side"><div className="login-box"><div className="mobile-login-brand"><div className="brand-mark"><Zap/></div><b>TAPREVIEW <span>PRO</span></b></div><div className="login-lock"><ShieldCheck/></div><div className="eyebrow">PARTNER & ADMIN ACCESS</div><h2>Welcome back</h2><p className="login-sub">Sign in with your assigned email and password.</p><form onSubmit={onSubmit}><label>Email address</label><input type="email" placeholder="yourname@email.com" value={email} onChange={e=>setEmail(e.target.value)} required/><label>Password</label><input type="password" placeholder="Enter your password" value={password} onChange={e=>setPassword(e.target.value)} required/><button className="primary-btn login-submit">Sign in to dashboard <ChevronRight size={17}/></button></form>{error&&<div className="error-box">{error}</div>}<div className="login-note"><ShieldCheck size={15}/> Protected by Supabase authentication</div><div className="login-powered">Powered By <b>RAVKIRKESH</b></div></div></div></div>}
+function ShopModal({form,setForm,update,addLink,changeLink,onClose,onSubmit,busy,editing}:{form:any,setForm:any,update:(k:string,v:string)=>void,addLink:()=>void,changeLink:(i:number,k:string,v:string)=>void,onClose:()=>void,onSubmit:(e:React.FormEvent)=>void,busy:boolean,editing:boolean}){return <div className="modal-backdrop" onMouseDown={e=>e.target===e.currentTarget&&onClose()}><div className="modal large-modal"><div className="modal-head"><div><div className="eyebrow">SHOP PROFILE</div><h2>{editing?'Edit shop':'Add a new shop'}</h2><p>Set up the business details and customer destinations.</p></div><button className="icon-btn" onClick={onClose}><X/></button></div><form onSubmit={onSubmit}><div className="form-section"><h3>Business information</h3><div className="form-grid"><Field label="Shop name *"><input value={form.name} onChange={e=>update('name',e.target.value)} required placeholder="e.g. Sharma Restaurant"/></Field><Field label="URL slug *"><input value={form.slug} onChange={e=>update('slug',e.target.value)} required placeholder="sharma-restaurant"/></Field><Field label="Owner name"><input value={form.owner_name} onChange={e=>update('owner_name',e.target.value)} placeholder="Business owner"/></Field><Field label="Mobile number"><input value={form.mobile} onChange={e=>update('mobile',e.target.value)} placeholder="+91 98765 43210"/></Field><Field label="Logo image URL"><input value={form.logo_url} onChange={e=>update('logo_url',e.target.value)} placeholder="https://..."/></Field><Field label="Shop address"><input value={form.address} onChange={e=>update('address',e.target.value)} placeholder="Street, city, state"/></Field></div></div><div className="form-section"><h3>Social & review destinations</h3><p className="section-hint">Paste the full destination URL, including https://</p><div className="form-grid">{linkFields.map(([key,label])=><Field label={label} key={key}><input type="url" value={form[key]} onChange={e=>update(key,e.target.value)} placeholder={`https://${label.toLowerCase().replace(' ','')}.com/...`}/></Field>)}</div></div><div className="form-section"><div className="custom-head"><div><h3>Custom links</h3><p className="section-hint">Add as many extra destinations as you need.</p></div><button type="button" className="outline-btn small" onClick={addLink}><Plus size={15}/> Add link</button></div>{(form.links||[]).map((l:ShopLink,i:number)=><div className="custom-link-row" key={i}><input aria-label="Link title" value={l.title} onChange={e=>changeLink(i,'title',e.target.value)} placeholder="Title"/><input aria-label="Link URL" type="url" value={l.url} onChange={e=>changeLink(i,'url',e.target.value)} placeholder="https://..."/><input aria-label="Link icon" className="icon-input" value={l.icon||''} onChange={e=>changeLink(i,'icon',e.target.value)} placeholder="Icon"/><button type="button" className="icon-btn danger" onClick={()=>setForm((f:any)=>({...f,links:f.links.filter((_:any,j:number)=>j!==i)}))}><Trash2 size={16}/></button></div>)}</div><div className="modal-actions"><button type="button" className="outline-btn" onClick={onClose}>Cancel</button><button className="primary-btn" disabled={busy}>{busy?'Saving...':<><Check size={16}/> Save shop</>}</button></div></form></div></div>}
+function Field({label,children}:{label:string,children:any}){return <label className="field"><span>{label}</span>{children}</label>}
