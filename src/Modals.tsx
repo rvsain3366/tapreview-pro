@@ -56,7 +56,7 @@ export function ShopModal({ form, update, onClose, onSubmit, busy, editing }: an
             <label className="field"><span>Owner</span><input value={form.owner_name} onChange={e => update('owner_name', e.target.value)} /></label>
             <label className="field"><span>Mobile</span><input value={form.mobile} onChange={e => update('mobile', e.target.value)} /></label>
             {linkFields.map(([key, label]) => (
-              <label className="field" key={key}><span>{label}</span><input type="url" value={form[key] || ''} onChange={e => update(key, e.target.value)} /></label>
+              <label className="field" key={key}><span>{label}</span><input type="text" value={form[key] || ''} onChange={e => update(key, e.target.value)} /></label>
             ))}
           </div>
           <div style={{ marginTop: '16px', borderTop: '1px solid #e5e7eb', paddingTop: '12px' }}>
@@ -67,7 +67,7 @@ export function ShopModal({ form, update, onClose, onSubmit, busy, editing }: an
             {customLinks.map((item: any, idx: number) => (
               <div key={idx} style={{ display: 'flex', gap: '8px', alignItems: 'center', marginBottom: '8px' }}>
                 <input placeholder="Title (e.g. Pay Now)" value={item.label || ''} onChange={e => updateCustomLink(idx, 'label', e.target.value)} style={{ flex: 1 }} />
-                <input type="url" placeholder="https://..." value={item.url || ''} onChange={e => updateCustomLink(idx, 'url', e.target.value)} style={{ flex: 1.5 }} />
+                <input type="text" placeholder="https://... or upi://pay?..." value={item.url || ''} onChange={e => updateCustomLink(idx, 'url', e.target.value)} style={{ flex: 1.5 }} />
                 <button type="button" className="icon-btn danger" onClick={() => removeCustomLink(idx)}><Trash2 size={16} /></button>
               </div>
             ))}
@@ -128,11 +128,31 @@ export function ShopDetail({ shop, onClose }: any) {
 
 export function PublicPage({ slug }: any) {
   const [shop, setShop] = useState<any>(null);
+  const [status, setStatus] = useState('Loading...');
+
   useEffect(() => {
-    supabase!.from('shops').select('*').eq('slug', slug).maybeSingle().then(({ data }) => setShop(data));
+    let active = true;
+    const timer = setTimeout(() => {
+      if (active) setStatus('Network slow — कृपया पेज Refresh करें');
+    }, 6000);
+
+    supabase!
+      .from('shops')
+      .select('name, slug, google_review_url, whatsapp_url, instagram_url, facebook_url, youtube_url, website_url, custom_links')
+      .eq('slug', slug)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (!active) return;
+        clearTimeout(timer);
+        if (error) setStatus('Error: ' + error.message);
+        else if (!data) setStatus('Shop not found');
+        else setShop(data);
+      });
+
+    return () => { active = false; clearTimeout(timer); };
   }, [slug]);
 
-  if (!shop) return <div className="public-loading">Loading...</div>;
+  if (!shop) return <div className="public-loading">{status}</div>;
   const customLinks = Array.isArray(shop.custom_links) ? shop.custom_links : [];
 
   return (
@@ -146,8 +166,4 @@ export function PublicPage({ slug }: any) {
       </main>
     </div>
   );
-}
-
-export function SettingsPage() {
-  return <div className="setup-banner"><b>TapReview Pro Settings</b></div>;
 }
