@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+Huimport { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { supabase } from './lib/supabase';
 import { exportPdf, exportPng } from './lib/print';
@@ -127,3 +127,14 @@ export function ShopDetail({ shop, onClose }: any) {
           </div></div>
           <div className="print-actions">
             <button className="primary-btn" onClick={() => printRef.current && exportPdf(printRef.current, `${shop.slug}.pdf`)}><Download size={16} /> PDF</button>
+</a>
+            ))}
+          </div>
+          <div style={{ marginTop: '24px', paddingTop: '14px', borderTop: '1px solid rgba(255,255,255,0.1)', fontSize: '11px', letterSpacing: '1px', color: '#a855f7', fontWeight: 700 }}>POWERED BY RAVKIRKESH</div>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+export function SettingsPage() { return <div className="setup-banner"><b>TapReview Pro Settings</b></div>; }
