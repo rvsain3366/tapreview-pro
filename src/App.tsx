@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js';
+import { useEffect, useState } from 'react';import { createClient } from '@supabase/supabase-js';
 import { supabase, configured } from './lib/supabase';
 import { emptyShop, slugify } from './lib/types';
 import { WorkerView } from './WorkerView';
