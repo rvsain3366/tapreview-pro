@@ -167,3 +167,12 @@ export default function App() {
           {active === 'dashboard' && <><div className="page-heading"><h1>Welcome back<span className="blue-dot">.</span></h1><button className="primary-btn" onClick={openNew}><Plus size={18} /> Add new shop</button></div><div className="stat-grid"><Stat icon={<Store />} label="Total shops" value={shops.length.toString()} note="Admin + Workers" /><Stat icon={<Award />} label="Active Workers" value={allWorkerEmails.length.toString()} note="Team members" /><Stat icon={<ShieldCheck />} label="Status" value="Ready" note="Online" green /></div><ShopTable shops={shops.slice(0, 5)} onEdit={openEdit} onDelete={deleteShop} onSelect={setSelected} isAdmin={true} /></>}
           {active === 'workers' && (
             <>
+{active === 'shops' && <><div className="page-heading"><h1>All shops<span className="blue-dot">.</span></h1><button className="primary-btn" onClick={openNew}><Plus size={18} /> Add new shop</button></div><div className="toolbar"><div className="searchbox"><Search size={17} /><input placeholder="Search shop..." value={search} onChange={e => setSearch(e.target.value)} /></div></div><ShopTable shops={filtered} onEdit={openEdit} onDelete={deleteShop} onSelect={setSelected} isAdmin={true} /></>}
+        </div>
+      </main>
+      {notice && <div className="toast"><Check size={17} />{notice}</div>}
+      {modal && <ShopModal form={form} update={update} onClose={() => setModal(false)} onSubmit={saveShop} busy={busy} editing={!!editing} />}
+      {selected && <ShopDetail shop={selected} onClose={() => setSelected(null)} />}
+    </div>
+  );
+        }
