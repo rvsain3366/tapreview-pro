@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { createClient } from '@supabase/supabase-js';
 import { supabase, configured } from './lib/supabase';
 import { emptyShop, slugify } from './lib/types';
 import { WorkerView } from './WorkerView';
 import { NavItem, Stat, ShopTable, Login, ShopModal, ShopDetail, PublicPage } from './Modals';
-import { Activity, Check, ChevronRight, LogOut, Menu, Plus, Search, ShieldCheck, Store, X, Zap, Award } from 'lucide-react';
+import { Activity, Check, ChevronRight, LogOut, Menu, Plus, RotateCcw, Search, ShieldCheck, Store, UserPlus, X, Zap, Award } from 'lucide-react';
 
 const ADMIN_EMAIL = 'rvsaini35184@gmail.com';
 const COMMISSION = 100;
@@ -24,6 +24,11 @@ export default function App() {
   const [loginError, setLoginError] = useState('');
   const [mobileNav, setMobileNav] = useState(false);
   const [selected, setSelected] = useState<any>(null);
+
+  const [newWorkerEmail, setNewWorkerEmail] = useState('');
+  const [newWorkerPass, setNewWorkerPass] = useState('');
+  const [creatingWorker, setCreatingWorker] = useState(false);
+  const [lockedDevices, setLockedDevices] = useState<string[]>([]);
 
   const isPublic = window.location.pathname.startsWith('/shop/');
   const publicSlug = window.location.pathname.replace('/shop/', '').replace(/\//g, '');
@@ -46,6 +51,44 @@ export default function App() {
     if (error) { setNotice(error.message); return; }
     const all = data || [];
     setShops(isAdmin ? all : all.filter((s: any) => (s.created_by_email || '').toLowerCase() === userEmail));
+    if (isAdmin) {
+      const { data: devs } = await supabase.from('worker_devices').select('email');
+      setLockedDevices((devs || []).map((d: any) => d.email));
+    }
+  }
+
+  async function createWorkerAccount(e: any) {
+    e.preventDefault();
+    if (!newWorkerEmail || newWorkerPass.length < 6) {
+      alert('सही ईमेल और कम से कम 6 अक्षरों का पासवर्ड डालें');
+      return;
+    }
+    setCreatingWorker(true);
+    try {
+      const url = (import.meta as any).env.VITE_SUPABASE_URL;
+      const key = (import.meta as any).env.VITE_SUPABASE_ANON_KEY;
+      const tempClient = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+      const { error } = await tempClient.auth.signUp({ email: newWorkerEmail.trim().toLowerCase(), password: newWorkerPass });
+      if (error) {
+        alert(error.message);
+      } else {
+        setNotice('Worker ID Created!');
+        setTimeout(() => setNotice(''), 3000);
+        setNewWorkerEmail('');
+        setNewWorkerPass('');
+      }
+    } catch (err: any) {
+      alert(err?.message || 'Error creating worker');
+    }
+    setCreatingWorker(false);
+  }
+
+  async function resetWorkerDevice(email: string) {
+    if (!confirm(`${email} का मोबाइल लॉक हटाएं ताकि वह नए फोन में लॉगिन कर सके?`)) return;
+    await supabase!.from('worker_devices').delete().eq('email', email.toLowerCase());
+    setNotice('Device Unlocked!');
+    setTimeout(() => setNotice(''), 3000);
+    loadData();
   }
 
   async function login(e: any) {
@@ -90,12 +133,14 @@ export default function App() {
 
   const filtered = shops.filter(s => s.name.toLowerCase().includes(search.toLowerCase()) || s.slug.includes(search.toLowerCase()));
   const workerStats: any[] = Object.values(shops.reduce((acc: any, shop: any) => {
-    const email = shop.created_by_email || '';
-    if (!email || email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) return acc;
+    const email = (shop.created_by_email || '').toLowerCase();
+    if (!email || email === ADMIN_EMAIL.toLowerCase()) return acc;
     if (!acc[email]) acc[email] = { email, count: 0, commission: 0 };
     acc[email].count += 1; acc[email].commission += Number(shop.commission_amount || COMMISSION);
     return acc;
   }, {}));
+
+  const allWorkerEmails = Array.from(new Set([...workerStats.map(w => w.email), ...lockedDevices]));
 
   if (isPublic) return <PublicPage slug={publicSlug} />;
   if (authLoading) return <div className="center-screen"><div className="spinner" /></div>;
@@ -119,14 +164,6 @@ export default function App() {
       <main className="main">
         <header className="topbar"><button className="icon-btn mobile-menu" onClick={() => setMobileNav(true)}><Menu /></button><div className="crumb">Workspace <ChevronRight size={14} /> <b>{active}</b></div></header>
         <div className="content">
-          {active === 'dashboard' && <><div className="page-heading"><h1>Welcome back<span className="blue-dot">.</span></h1><button className="primary-btn" onClick={openNew}><Plus size={18} /> Add new shop</button></div><div className="stat-grid"><Stat icon={<Store />} label="Total shops" value={shops.length.toString()} note="Admin + Workers" /><Stat icon={<Award />} label="Active Workers" value={workerStats.length.toString()} note="Team members" /><Stat icon={<ShieldCheck />} label="Status" value="Ready" note="Online" green /></div><ShopTable shops={shops.slice(0, 5)} onEdit={openEdit} onDelete={deleteShop} onSelect={setSelected} isAdmin={true} /></>}
-          {active === 'workers' && <><div className="page-heading"><h1>Workers & Commission<span className="blue-dot">.</span></h1></div><div className="table-card"><table><thead><tr><th>WORKER</th><th>SHOPS</th><th>EARNED</th></tr></thead><tbody>{workerStats.map((w: any) => (<tr key={w.email}><td><b>{w.email}</b></td><td>{w.count}</td><td><b style={{ color: '#16a34a' }}>₹{w.commission}</b></td></tr>))}</tbody></table></div></>}
-          {active === 'shops' && <><div className="page-heading"><h1>All shops<span className="blue-dot">.</span></h1><button className="primary-btn" onClick={openNew}><Plus size={18} /> Add new shop</button></div><div className="toolbar"><div className="searchbox"><Search size={17} /><input placeholder="Search shop..." value={search} onChange={e => setSearch(e.target.value)} /></div></div><ShopTable shops={filtered} onEdit={openEdit} onDelete={deleteShop} onSelect={setSelected} isAdmin={true} /></>}
-        </div>
-      </main>
-      {notice && <div className="toast"><Check size={17} />{notice}</div>}
-      {modal && <ShopModal form={form} update={update} onClose={() => setModal(false)} onSubmit={saveShop} busy={busy} editing={!!editing} />}
-      {selected && <ShopDetail shop={selected} onClose={() => setSelected(null)} />}
-    </div>
-  );
-}
+          {active === 'dashboard' && <><div className="page-heading"><h1>Welcome back<span className="blue-dot">.</span></h1><button className="primary-btn" onClick={openNew}><Plus size={18} /> Add new shop</button></div><div className="stat-grid"><Stat icon={<Store />} label="Total shops" value={shops.length.toString()} note="Admin + Workers" /><Stat icon={<Award />} label="Active Workers" value={allWorkerEmails.length.toString()} note="Team members" /><Stat icon={<ShieldCheck />} label="Status" value="Ready" note="Online" green /></div><ShopTable shops={shops.slice(0, 5)} onEdit={openEdit} onDelete={deleteShop} onSelect={setSelected} isAdmin={true} /></>}
+          {active === 'workers' && (
+            <>
