@@ -1,8 +1,42 @@
-
-import { Activity, Award, Check, ChevronRight, LogOut, Menu, Plus, Store, Wallet, X, Zap } from 'lucide-react';
+}
 
 export function WorkerView(props: any) {
   const { userEmail, shops, commission, openNew, openEdit, deleteShop, setSelected, logout, mobileNav, setMobileNav, notice, modal, ShopModal, form, setForm, update, addLink, changeLink, setModal, saveShop, busy, editing, selected, ShopDetail, ShopTable } = props;
+  const [deviceStatus, setDeviceStatus] = useState<'checking' | 'ok' | 'blocked'>('checking');
+
+  useEffect(() => {
+    if (!userEmail || !supabase) return;
+    const myDevice = getDeviceId();
+    const cleanEmail = userEmail.toLowerCase().trim();
+
+    supabase.from('worker_devices').select('device_id').eq('email', cleanEmail).maybeSingle()
+      .then(async ({ data }) => {
+        if (!data) {
+          await supabase!.from('worker_devices').insert({ email: cleanEmail, device_id: myDevice });
+          setDeviceStatus('ok');
+        } else if (data.device_id === myDevice) {
+          setDeviceStatus('ok');
+        } else {
+          setDeviceStatus('blocked');
+        }
+      });
+  }, [userEmail]);
+
+  if (deviceStatus === 'checking') return <div className="center-screen"><div className="spinner" /></div>;
+
+  if (deviceStatus === 'blocked') {
+    return (
+      <div style={{ minHeight: '100vh', background: '#0f172a', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px', fontFamily: 'sans-serif' }}>
+        <div style={{ maxWidth: '380px', background: '#1e293b', padding: '28px', borderRadius: '20px', textAlign: 'center', border: '1px solid #ef4444' }}>
+          <div style={{ width: '54px', height: '54px', borderRadius: '50%', background: 'rgba(239,68,68,0.15)', color: '#ef4444', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 14px' }}><Lock size={26} /></div>
+          <h2 style={{ margin: '0 0 8px', fontSize: '20px' }}>Device Locked</h2>
+          <p style={{ margin: '0 0 18px', fontSize: '14px', color: '#cbd5e1', lineHeight: 1.5 }}>यह आईडी (<b>{userEmail}</b>) पहले से किसी दूसरे मोबाइल में लॉक है।</p>
+          <button className="primary-btn" onClick={logout} style={{ width: '100%', justifyContent: 'center' }}><LogOut size={16} /> Logout</button>
+        </div>
+      </div>
+    );
+  }
+
   const myMoney = shops.reduce((sum: number, s: any) => sum + Number(s.commission_amount || commission), 0);
   const initial = userEmail ? userEmail.charAt(0).toUpperCase() : 'W';
 
@@ -17,7 +51,7 @@ export function WorkerView(props: any) {
       </aside>
       {mobileNav && <div className="scrim" onClick={() => setMobileNav(false)} />}
       <main className="main">
-        <header className="topbar"><button className="icon-btn mobile-menu" onClick={() => setMobileNav(true)}><Menu /></button><div className="crumb">Worker Portal <ChevronRight size={14} /> <b>My Work & Commission</b></div><div className="top-actions"><span className="live-pill"><i /> Active Partner</span></div></header>
+        <header className="topbar"><button className="icon-btn mobile-menu" onClick={() => setMobileNav(true)}><Menu /></button><div className="crumb">Worker Portal <ChevronRight size={14} /> <b>My Work & Commission</b></div><div className="top-actions"><span className="live-pill"><i /> Device Locked & Active</span></div></header>
         <div className="content">
           <div className="page-heading"><div><div className="eyebrow">PARTNER WORKSPACE</div><h1>Welcome, Partner<span className="blue-dot">.</span></h1><p>Add new shops and track your daily work & commission.</p></div><button className="primary-btn" onClick={openNew}><Plus size={18} /> Add New Shop</button></div>
           <div className="stat-grid">
