@@ -1,3 +1,14 @@
+import { useEffect, useState } from 'react';
+import { supabase } from './lib/supabase';
+import { Activity, Award, Check, ChevronRight, Lock, LogOut, Menu, Plus, Store, Wallet, X, Zap } from 'lucide-react';
+
+function getDeviceId() {
+  let id = localStorage.getItem('trp_device_id');
+  if (!id) {
+    id = 'DEV-' + Math.random().toString(36).substring(2, 12) + '-' + Date.now();
+    localStorage.setItem('trp_device_id', id);
+  }
+  return id;
 }
 
 export function WorkerView(props: any) {
