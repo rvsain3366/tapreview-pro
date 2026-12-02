@@ -2,14 +2,16 @@ import { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { supabase } from './lib/supabase';
 import { exportPdf, exportPng } from './lib/print';
-import { Check, ChevronRight, Copy, Download, ExternalLink, Link2, Pencil, QrCode, ShieldCheck, Store, Trash2, X } from 'lucide-react';
+import { Check, ChevronRight, Copy, Download, ExternalLink, Link2, Pencil, Plus, QrCode, ShieldCheck, Store, Trash2, X } from 'lucide-react';
 
 const baseUrl = () => window.location.origin;
 const linkFields = [['google_review_url', 'Google Review'], ['whatsapp_url', 'WhatsApp'], ['instagram_url', 'Instagram'], ['facebook_url', 'Facebook'], ['youtube_url', 'YouTube'], ['website_url', 'Website']] as const;
 
 export function NavItem({ icon, label, active, onClick }: any) { return <button className={`nav-item ${active ? 'active' : ''}`} onClick={onClick}>{icon}<span>{label}</span>{active && <i />}</button>; }
 export function Stat({ icon, label, value, note, green }: any) { return <div className="stat-card"><div className={`stat-icon ${green ? 'green' : ''}`}>{icon}</div><div className="stat-label">{label}</div><div className="stat-value">{value}</div><div className="stat-note">{note}</div></div>; }
-export function ShopTable({ shops, onEdit, onDelete, onSelect, isAdmin }: any) { return <div className="table-card"><table><thead><tr><th>SHOP</th><th>MOBILE</th>{isAdmin && <th>BY</th>}<th>PAGE</th><th className="right">ACT</th></tr></thead><tbody>{shops.map((s: any) => <tr key={s.id}><td><b>{s.name}</b><br /><small>/{s.slug}</small></td><td>{s.mobile || '—'}</td>{isAdmin && <td><small>{s.created_by_email || 'Admin'}</small></td>}<td><button className="url-chip" onClick={() => onSelect(s)}><Link2 size={13} /> Open</button></td><td><div className="row-actions"><button className="icon-btn" onClick={() => onSelect(s)}><QrCode size={16} /></button><button className="icon-btn" onClick={() => onEdit(s)}><Pencil size={16} /></button>{isAdmin && <button className="icon-btn danger" onClick={() => onDelete(s)}><Trash2 size={16} /></button>}</div></td></tr>)}</tbody></table></div>; }export function Login({
+export function ShopTable({ shops, onEdit, onDelete, onSelect, isAdmin }: any) { return <div className="table-card"><table><thead><tr><th>SHOP</th><th>MOBILE</th>{isAdmin && <th>BY</th>}<th>PAGE</th><th className="right">ACT</th></tr></thead><tbody>{shops.map((s: any) => <tr key={s.id}><td><b>{s.name}</b><br /><small>/{s.slug}</small></td><td>{s.mobile || '—'}</td>{isAdmin && <td><small>{s.created_by_email || 'Admin'}</small></td>}<td><button className="url-chip" onClick={() => onSelect(s)}><Link2 size={13} /> Open</button></td><td><div className="row-actions"><button className="icon-btn" onClick={() => onSelect(s)}><QrCode size={16} /></button><button className="icon-btn" onClick={() => onEdit(s)}><Pencil size={16} /></button>{isAdmin && <button className="icon-btn danger" onClick={() => onDelete(s)}><Trash2 size={16} /></button>}</div></td></tr>)}</tbody></table></div>; }
+
+export function Login({
   email, setEmail, password, setPassword, onSubmit, error
 }: any) {
   return (
@@ -47,6 +49,23 @@ export function ShopTable({ shops, onEdit, onDelete, onSelect, isAdmin }: any) {
 export function ShopModal({
   form, update, onClose, onSubmit, busy, editing
 }: any) {
+  const customLinks = Array.isArray(form.custom_links) ? form.custom_links : [];
+
+  const addCustomLink = () => {
+    update('custom_links', [...customLinks, { label: '', url: '' }]);
+  };
+
+  const updateCustomLink = (index: number, key: 'label' | 'url', val: string) => {
+    const next = customLinks.map((item: any, i: number) =>
+      i === index ? { ...item, [key]: val } : item
+    );
+    update('custom_links', next);
+  };
+
+  const removeCustomLink = (index: number) => {
+    update('custom_links', customLinks.filter((_: any, i: number) => i !== index));
+  };
+
   return (
     <div className="modal-backdrop">
       <div className="modal large-modal">
@@ -93,12 +112,56 @@ export function ShopModal({
                 <span>{label}</span>
                 <input
                   type="url"
-                  value={form[key]}
+                  value={form[key] || ''}
                   onChange={e => update(key, e.target.value)}
                 />
               </label>
             ))}
           </div>
+
+          <div style={{ marginTop: '18px', borderTop: '1px solid #e5e7eb', paddingTop: '14px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+              <div>
+                <b style={{ display: 'block', fontSize: '14px' }}>Custom links</b>
+                <small style={{ color: '#6b7280' }}>Add as many extra destinations as you need.</small>
+              </div>
+              <button
+                type="button"
+                className="outline-btn"
+                onClick={addCustomLink}
+                style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '6px 12px' }}
+              >
+                <Plus size={15} /> Add link
+              </button>
+            </div>
+
+            {customLinks.map((item: any, idx: number) => (
+              <div key={idx} style={{ display: 'flex', gap: '8px', alignItems: 'center', marginBottom: '8px' }}>
+                <input
+                  placeholder="Title (e.g. Pay Now)"
+                  value={item.label || ''}
+                  onChange={e => updateCustomLink(idx, 'label', e.target.value)}
+                  style={{ flex: 1 }}
+                />
+                <input
+                  type="url"
+                  placeholder="https://..."
+                  value={item.url || ''}
+                  onChange={e => updateCustomLink(idx, 'url', e.target.value)}
+                  style={{ flex: 1.5 }}
+                />
+                <button
+                  type="button"
+                  className="icon-btn danger"
+                  onClick={() => removeCustomLink(idx)}
+                  title="Remove link"
+                >
+                  <Trash2 size={16} />
+                </button>
+              </div>
+            ))}
+          </div>
+
           <div className="modal-actions">
             <button
               type="button"
@@ -188,66 +251,3 @@ export function ShopDetail({ shop, onClose }: any) {
             </div>
             <div className="print-actions">
               <button
-                className="primary-btn"
-                onClick={() =>
-                  printRef.current &&
-                  exportPdf(printRef.current, `${shop.slug}.pdf`)
-                }
-              >
-                <Download size={16} /> PDF
-              </button>
-              <button
-                className="outline-btn"
-                onClick={() =>
-                  printRef.current &&
-                  exportPng(printRef.current, `${shop.slug}.png`)
-                }
-              >
-                <Download size={16} /> PNG
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-export function PublicPage({ slug }: any) {
-  const [shop, setShop] = useState<any>(null);
-  useEffect(() => {
-    supabase!
-      .from('shops')
-      .select('*')
-      .eq('slug', slug)
-      .maybeSingle()
-      .then(({ data }) => setShop(data));
-  }, [slug]);
-
-  if (!shop) return <div className="public-loading">Loading...</div>;
-  return (
-    <div className="public-page">
-      <main className="public-card">
-        <h1>{shop.name}</h1>
-        <div className="public-links">
-          {linkFields.map(([k, title]) =>
-            shop[k] ? (
-              <a key={k} href={shop[k]} target="_blank">
-                <b>{title}</b>
-                <ExternalLink size={16} />
-              </a>
-            ) : null
-          )}
-        </div>
-      </main>
-    </div>
-  );
-}
-
-export function SettingsPage() {
-  return (
-    <div className="setup-banner">
-      <b>TapReview Pro Settings</b>
-    </div>
-  );
-}
