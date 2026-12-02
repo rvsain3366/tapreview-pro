@@ -56,7 +56,7 @@ export default function App() {
 
   async function logout() { await supabase?.auth.signOut(); setSession(null); }
   function openNew() { setEditing(null); setForm(emptyShop()); setModal(true); }
-  function openEdit(s: any) { setEditing(s); setForm({ ...s, custom_links: Array.isArray(s.custom_links) ? s.custom_links : [] }); setModal(true); }
+  function openEdit(s: any) { setEditing(s); setForm({ ...s, custom_links: Array.isArray(s.custom_links) ? s.custom_links : [], cover_photo: s.cover_photo || '' }); setModal(true); }
   function update(k: string, v: any) { setForm((f: any) => ({ ...f, [k]: v, ...(k === 'name' && !editing ? { slug: slugify(v) } : {}) })); }
 
   async function saveShop(e: any) {
@@ -72,7 +72,8 @@ export default function App() {
       facebook_url: form.facebook_url,
       youtube_url: form.youtube_url,
       website_url: form.website_url,
-      custom_links: Array.isArray(form.custom_links) ? form.custom_links : []
+      custom_links: Array.isArray(form.custom_links) ? form.custom_links : [],
+      cover_photo: form.cover_photo || ''
     };
     if (!editing) { payload.created_by_email = userEmail; payload.commission_amount = isAdmin ? 0 : COMMISSION; }
     const { error } = editing ? await supabase!.from('shops').update(payload).eq('id', editing.id) : await supabase!.from('shops').insert(payload);
