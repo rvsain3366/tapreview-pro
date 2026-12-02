@@ -167,6 +167,44 @@ export default function App() {
           {active === 'dashboard' && <><div className="page-heading"><h1>Welcome back<span className="blue-dot">.</span></h1><button className="primary-btn" onClick={openNew}><Plus size={18} /> Add new shop</button></div><div className="stat-grid"><Stat icon={<Store />} label="Total shops" value={shops.length.toString()} note="Admin + Workers" /><Stat icon={<Award />} label="Active Workers" value={allWorkerEmails.length.toString()} note="Team members" /><Stat icon={<ShieldCheck />} label="Status" value="Ready" note="Online" green /></div><ShopTable shops={shops.slice(0, 5)} onEdit={openEdit} onDelete={deleteShop} onSelect={setSelected} isAdmin={true} /></>}
           {active === 'workers' && (
             <>
+              <div className="page-heading"><h1>Workers & Commission<span className="blue-dot">.</span></h1></div>
+              <div style={{ background: '#fff', padding: '16px', borderRadius: '14px', border: '1px solid #e2e8f0', marginBottom: '18px' }}>
+                <b style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '10px', fontSize: '15px' }}><UserPlus size={17} /> नया लड़का जोड़ें (Create Worker Login)</b>
+                <form onSubmit={createWorkerAccount} style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                  <input type="email" placeholder="Worker Email (e.g. rahul@trp.com)" value={newWorkerEmail} onChange={e => setNewWorkerEmail(e.target.value)} required style={{ flex: 1, minWidth: '200px', padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+                  <input type="text" placeholder="Password (min 6 chars)" value={newWorkerPass} onChange={e => setNewWorkerPass(e.target.value)} required style={{ flex: 1, minWidth: '160px', padding: '9px 12px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+                  <button className="primary-btn" disabled={creatingWorker}>{creatingWorker ? 'Creating...' : 'Create ID'}</button>
+                </form>
+              </div>
+              <div className="table-card">
+                <table>
+                  <thead><tr><th>WORKER</th><th>SHOPS</th><th>EARNED</th><th>PHONE LOCK</th></tr></thead>
+                  <tbody>
+                    {allWorkerEmails.map((email: string) => {
+                      const stat = workerStats.find(w => w.email === email) || { count: 0, commission: 0 };
+                      const isLocked = lockedDevices.includes(email);
+                      return (
+                        <tr key={email}>
+                          <td><b>{email}</b></td>
+                          <td>{stat.count}</td>
+                          <td><b style={{ color: '#16a34a' }}>₹{stat.commission}</b></td>
+                          <td>
+                            {isLocked ? (
+                              <button className="outline-btn" onClick={() => resetWorkerDevice(email)} style={{ padding: '4px 10px', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '4px', color: '#dc2626', borderColor: '#fca5a5' }}>
+                                <RotateCcw size={13} /> Unlock Phone
+                              </button>
+                            ) : (
+                              <small style={{ color: '#64748b' }}>Not logged in yet</small>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
 {active === 'shops' && <><div className="page-heading"><h1>All shops<span className="blue-dot">.</span></h1><button className="primary-btn" onClick={openNew}><Plus size={18} /> Add new shop</button></div><div className="toolbar"><div className="searchbox"><Search size={17} /><input placeholder="Search shop..." value={search} onChange={e => setSearch(e.target.value)} /></div></div><ShopTable shops={filtered} onEdit={openEdit} onDelete={deleteShop} onSelect={setSelected} isAdmin={true} /></>}
         </div>
       </main>
