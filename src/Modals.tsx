@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { supabase } from './lib/supabase';
 import { exportPdf, exportPng } from './lib/print';
-import { Check, ChevronRight, Copy, Download, ExternalLink, Link2, Pencil, Plus, QrCode, ShieldCheck, Store, Trash2, X } from 'lucide-react';
+import { Check, ChevronRight, Copy, Download, ExternalLink, Image as ImageIcon, Link2, Pencil, Phone, Plus, QrCode, ShieldCheck, Store, Trash2, X } from 'lucide-react';
 
 const baseUrl = () => window.location.origin;
 const linkFields = [['google_review_url', 'Google Review'], ['whatsapp_url', 'WhatsApp'], ['instagram_url', 'Instagram'], ['facebook_url', 'Facebook'], ['youtube_url', 'YouTube'], ['website_url', 'Website']] as const;
@@ -42,6 +42,27 @@ export function ShopModal({ form, update, onClose, onSubmit, busy, editing }: an
     update('custom_links', customLinks.filter((_: any, i: number) => i !== index));
   };
 
+  const handlePhotoUpload = (e: any) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new window.Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const maxW = 900;
+        const scale = img.width > maxW ? maxW / img.width : 1;
+        canvas.width = img.width * scale;
+        canvas.height = img.height * scale;
+        const ctx = canvas.getContext('2d');
+        ctx?.drawImage(img, 0, 0, canvas.width, canvas.height);
+        update('cover_photo', canvas.toDataURL('image/jpeg', 0.78));
+      };
+      img.src = ev.target?.result as string;
+    };
+    reader.readAsDataURL(file);
+  };
+
   return (
     <div className="modal-backdrop">
       <div className="modal large-modal">
@@ -50,6 +71,32 @@ export function ShopModal({ form, update, onClose, onSubmit, busy, editing }: an
           <button className="icon-btn" onClick={onClose}><X /></button>
         </div>
         <form onSubmit={onSubmit}>
+          <div style={{ marginBottom: '14px', padding: '12px', borderRadius: '12px', background: '#f8fafc', border: '1px dashed #cbd5e1' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <ImageIcon size={18} color="#7c3aed" />
+                <div>
+                  <b style={{ display: 'block', fontSize: '13px' }}>Shop Banner Photo (Card Header)</b>
+                  <small style={{ color: '#64748b' }}>गैलरी से दुकान की बढ़िया फोटो चुनें</small>
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                <label className="outline-btn" style={{ cursor: 'pointer', padding: '6px 12px', fontSize: '13px', margin: 0 }}>
+                  {form.cover_photo ? 'Change Photo' : 'Upload Photo'}
+                  <input type="file" accept="image/*" onChange={handlePhotoUpload} style={{ display: 'none' }} />
+                </label>
+                {form.cover_photo && (
+                  <button type="button" className="icon-btn danger" onClick={() => update('cover_photo', '')} title="Remove Photo">
+                    <Trash2 size={15} />
+                  </button>
+                )}
+              </div>
+            </div>
+            {form.cover_photo && (
+              <img src={form.cover_photo} alt="Shop preview" style={{ width: '100%', height: '110px', objectFit: 'cover', borderRadius: '8px', marginTop: '10px' }} />
+            )}
+          </div>
+
           <div className="form-grid">
             <label className="field"><span>Shop Name *</span><input value={form.name} onChange={e => update('name', e.target.value)} required /></label>
             <label className="field"><span>Slug *</span><input value={form.slug} onChange={e => update('slug', e.target.value)} required /></label>
@@ -59,6 +106,7 @@ export function ShopModal({ form, update, onClose, onSubmit, busy, editing }: an
               <label className="field" key={key}><span>{label}</span><input type="text" value={form[key] || ''} onChange={e => update(key, e.target.value)} /></label>
             ))}
           </div>
+
           <div style={{ marginTop: '16px', borderTop: '1px solid #e5e7eb', paddingTop: '12px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
               <div><b style={{ display: 'block', fontSize: '14px' }}>Custom links</b><small style={{ color: '#6b7280' }}>Add as many extra destinations as you need.</small></div>
@@ -72,6 +120,7 @@ export function ShopModal({ form, update, onClose, onSubmit, busy, editing }: an
               </div>
             ))}
           </div>
+
           <div className="modal-actions">
             <button type="button" className="outline-btn" onClick={onClose}>Cancel</button>
             <button className="primary-btn" disabled={busy}>{busy ? 'Saving...' : 'Save Shop'}</button>
@@ -110,60 +159,3 @@ export function ShopDetail({ shop, onClose }: any) {
           <div className="print-panel">
             <div className="print-preview-wrap">
               <div className="stand-design" ref={printRef}>
-                <div className="stand-top"><b>{shop.name}</b><span className="stand-badge">REVIEW US</span></div>
-                <div className="stand-middle"><div className="stand-copy"><strong>TAP OR SCAN</strong></div><div className="stand-qr">{qr && <img src={qr} />}</div></div>
-                <div className="stand-footer">POWERED BY RAVKIRKESH</div>
-              </div>
-            </div>
-            <div className="print-actions">
-              <button className="primary-btn" onClick={() => printRef.current && exportPdf(printRef.current, `${shop.slug}.pdf`)}><Download size={16} /> PDF</button>
-              <button className="outline-btn" onClick={() => printRef.current && exportPng(printRef.current, `${shop.slug}.png`)}><Download size={16} /> PNG</button>
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-export function PublicPage({ slug }: any) {
-  const [shop, setShop] = useState<any>(null);
-  const [status, setStatus] = useState('Loading...');
-
-  useEffect(() => {
-    let active = true;
-    const timer = setTimeout(() => {
-      if (active) setStatus('Network slow — कृपया पेज Refresh करें');
-    }, 6000);
-
-    supabase!
-      .from('shops')
-      .select('name, slug, google_review_url, whatsapp_url, instagram_url, facebook_url, youtube_url, website_url, custom_links')
-      .eq('slug', slug)
-      .maybeSingle()
-      .then(({ data, error }) => {
-        if (!active) return;
-        clearTimeout(timer);
-        if (error) setStatus('Error: ' + error.message);
-        else if (!data) setStatus('Shop not found');
-        else setShop(data);
-      });
-
-    return () => { active = false; clearTimeout(timer); };
-  }, [slug]);
-
-  if (!shop) return <div className="public-loading">{status}</div>;
-  const customLinks = Array.isArray(shop.custom_links) ? shop.custom_links : [];
-
-  return (
-    <div className="public-page">
-      <main className="public-card">
-        <h1>{shop.name}</h1>
-        <div className="public-links">
-          {linkFields.map(([k, title]) => shop[k] ? <a key={k} href={shop[k]} target="_blank" rel="noreferrer"><b>{title}</b><ExternalLink size={16} /></a> : null)}
-          {customLinks.map((item: any, idx: number) => item.url ? <a key={`c-${idx}`} href={item.url} target="_blank" rel="noreferrer"><b>{item.label || 'Link'}</b><ExternalLink size={16} /></a> : null)}
-        </div>
-      </main>
-    </div>
-  );
-}
