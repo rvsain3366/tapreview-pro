@@ -160,6 +160,185 @@ export function AdminShopkeeperManager() {
     </div>
   );
 }
+export function ShopkeeperApp({ session, onLogout }: { session: any; onLogout: () => void }) {
+  const [shop, setShop] = useState<any>(null);
+  const [products, setProducts] = useState<any[]>([]);
+  const [purchases, setPurchases] = useState<any[]>([]);
+  const [sales, setSales] = useState<any[]>([]);
+  const [tab, setTab] = useState<'stock' | 'add' | 'sales' | 'ledger'>('stock');
+  const [loading, setLoading] = useState(true);
+
+  const [pName, setPName] = useState('');
+  const [itemSize, setItemSize] = useState('');
+  const [imgData, setImgData] = useState('');
+  const [mrp, setMrp] = useState('');
+  const [sellPrice, setSellPrice] = useState('');
+  const [qty, setQty] = useState('');
+  const [buyRate, setBuyRate] = useState('');
+  const [supplier, setSupplier] = useState('');
+  const [mfd, setMfd] = useState('');
+  const [exp, setExp] = useState('');
+  const [paidAmt, setPaidAmt] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const [consultFee, setConsultFee] = useState('');
+  const [upiId, setUpiId] = useState('');
+  const [clientName, setClientName] = useState('');
+  const [caseNote, setCaseNote] = useState('');
+  const [nextDate, setNextDate] = useState('');
+  const [receivedFee, setReceivedFee] = useState('');
+
+  useEffect(() => { loadShopData(); }, [session]);
+
+  async function loadShopData() {
+    if (!supabase || !session?.user) return;
+    const { data: sData } = await supabase.from('shop_accounts').select('*').eq('owner_user_id', session.user.id).single();
+    setShop(sData);
+    if (sData) {
+      setConsultFee(String(sData.consultation_fee || ''));
+      setUpiId(sData.upi_id || '');
+      const { data: pData } = await supabase.from('shop_products').select('*').eq('shop_owner_id', session.user.id).order('created_at', { ascending: false });
+      setProducts(pData || []);
+      const { data: purData } = await supabase.from('stock_purchases').select('*').eq('shop_owner_id', session.user.id).order('purchase_date', { ascending: false });
+      setPurchases(purData || []);
+      const { data: sList } = await supabase.from('shop_daily_sales').select('*').eq('shop_owner_id', session.user.id).order('created_at', { ascending: false }).limit(100);
+      setSales(sList || []);
+    }
+    setLoading(false);
+  }
+
+  async function handleCamera(e: any) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const compressed = await compressTo10KB(file);
+    setImgData(compressed);
+  }
+
+  async function saveNewStock(e: any) {
+    e.preventDefault();
+    if (!shop || !pName) return;
+    setSaving(true);
+    const qNum = Number(qty || 0);
+    const bRate = Number(buyRate || 0);
+    const total = qNum * bRate;
+    const paid = Number(paidAmt || 0);
+    const pending = Math.max(0, total - paid);
+
+    const { data: prod, error: pErr } = await supabase!.from('shop_products').insert({
+      shop_owner_id: session.user.id,
+      shop_slug: shop.shop_slug,
+      product_name: pName.trim(),
+      item_size: itemSize.trim(),
+      image_url: imgData,
+      mrp: Number(mrp || sellPrice || 0),
+      selling_price: Number(sellPrice || 0),
+      current_stock: qNum,
+      is_active: true
+    }).select().single();
+
+    if (!pErr && prod) {
+      await supabase!.from('stock_purchases').insert({
+        shop_owner_id: session.user.id,
+        product_id: prod.id,
+        supplier_name: supplier.trim() || 'Direct / Cash',
+        mfd_date: mfd || null,
+        exp_date: exp || null,
+        quantity_added: qNum,
+        purchase_rate: bRate,
+        total_amount: total,
+        paid_amount: paid,
+        pending_amount: pending
+      });
+      setPName(''); setItemSize(''); setImgData(''); setMrp(''); setSellPrice(''); setQty(''); setBuyRate(''); setSupplier(''); setMfd(''); setExp(''); setPaidAmt('');
+      alert('सामान और स्टॉक जुड़ गया!');
+      setTab('stock');
+      loadShopData();
+    } else {
+      alert(pErr?.message || 'Error');
+    }
+    setSaving(false);
+  }
+
+  async function sellOneItem(prod: any) {
+    if (Number(prod.current_stock) <= 0) { alert('स्टॉक 0 है!'); return; }
+    const newQty = Math.max(0, Number(prod.current_stock) - 1);
+    await supabase!.from('shop_products').update({ current_stock: newQty }).eq('id', prod.id);
+    await supabase!.from('shop_daily_sales').insert({
+      shop_owner_id: session.user.id,
+      product_id: prod.id,
+      item_name: prod.product_name,
+      item_size: prod.item_size || '',
+      qty: 1,
+      amount: Number(prod.selling_price || 0)
+    });
+    loadShopData();
+  }
+
+  async function updateStockQty(prod: any, newQty: number) {
+    await supabase!.from('shop_products').update({ current_stock: Math.max(0, newQty) }).eq('id', prod.id);
+    loadShopData();
+  }
+
+  async function updatePrice(prod: any) {
+    const newRate = prompt(`${prod.product_name} का नया ग्राहक रेट डालें (MRP: ₹${prod.mrp}):`, prod.selling_price);
+    if (newRate === null || isNaN(Number(newRate))) return;
+    await supabase!.from('shop_products').update({ selling_price: Number(newRate) }).eq('id', prod.id);
+    loadShopData();
+  }
+
+  async function clearPending(pur: any) {
+    const payMore = prompt(`कुल बकाया: ₹${pur.pending_amount} — अभी कितनी रकम दी?`, pur.pending_amount);
+    if (payMore === null || isNaN(Number(payMore))) return;
+    const newPaid = Number(pur.paid_amount) + Number(payMore);
+    const newPending = Math.max(0, Number(pur.total_amount) - newPaid);
+    await supabase!.from('stock_purchases').update({ paid_amount: newPaid, pending_amount: newPending }).eq('id', pur.id);
+    loadShopData();
+  }
+
+  async function saveConsultSettings(e: any) {
+    e.preventDefault();
+    await supabase!.from('shop_accounts').update({ consultation_fee: Number(consultFee || 0), upi_id: upiId.trim() }).eq('id', shop.id);
+    alert('✅ सलाह फीस और UPI सेव हो गया!');
+    loadShopData();
+  }
+
+  async function addPaidClientEntry(e: any) {
+    e.preventDefault();
+    if (!clientName) return;
+    const fee = Number(receivedFee || 0);
+    await supabase!.from('shop_products').insert({
+      shop_owner_id: session.user.id,
+      shop_slug: shop.shop_slug,
+      product_name: clientName.trim(),
+      item_size: `${caseNote.trim()}${nextDate ? ` | Next: ${nextDate}` : ''}`,
+      mrp: fee,
+      selling_price: fee,
+      current_stock: 1,
+      is_active: false
+    });
+    if (fee > 0) {
+      await supabase!.from('shop_daily_sales').insert({
+        shop_owner_id: session.user.id,
+        item_name: clientName.trim(),
+        item_size: caseNote.trim() || 'Consultation / Fee',
+        qty: 1,
+        amount: fee
+      });
+    }
+    setClientName(''); setCaseNote(''); setNextDate(''); setReceivedFee('');
+    alert('✅ क्लाइंट और पेमेंट दर्ज हो गया!');
+    loadShopData();
+  }
+
+  if (loading) return <div className="center-screen"><div className="spinner" /></div>;
+  if (!shop) return <div style={{ padding: '30px', textAlign: 'center' }}>इस ईमेल से कोई दुकान जुड़ी नहीं है। <button onClick={onLogout}>Logout</button></div>;
+
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const todaySales = sales.filter(s => (s.sale_date || '').slice(0, 10) === todayStr);
+  const todayTotal = todaySales.reduce((sum, s) => sum + Number(s.amount || 0), 0);
+  const isProMode = isConsultCategory(shop.shop_category);
+  const catalogUrl = `${window.location.origin}/catalog/${shop.shop_slug}`;
+      
   if (isProMode) {
     const shareText = encodeURIComponent(`नमस्ते! ${shop.shop_name} से सलाह / अप्वाइंटमेंट के लिए पहले फीस (₹${consultFee || 0}) जमा करें और तुरंत बात करें:\n${catalogUrl}`);
     return (
