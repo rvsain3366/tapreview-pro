@@ -33,6 +33,7 @@ export default function App() {
   const [lockedDevices, setLockedDevices] = useState<string[]>([]);
 const [isShopkeeperUser, setIsShopkeeperUser] = useState(false);
   const isCatalogPublic = window.location.pathname.startsWith('/catalog/');
+  const [autoCardShop, setAutoCardShop] = useState<any>(null);
   const catalogSlug = window.location.pathname.replace('/catalog/', '').replace(/\//g, '');
   const isPublic = window.location.pathname.startsWith('/shop/');
   const publicSlug = window.location.pathname.replace('/shop/', '').replace(/\//g, '');
@@ -131,7 +132,8 @@ const [isShopkeeperUser, setIsShopkeeperUser] = useState(false);
     if (!editing) { payload.created_by_email = userEmail; payload.commission_amount = isAdmin ? 0 : COMMISSION; }
     const { error } = editing ? await supabase!.from('shops').update(payload).eq('id', editing.id) : await supabase!.from('shops').insert(payload);
     setBusy(false);
-    if (error) { alert(error.message); return; }
+    setModal(false); setAutoCardShop(payload); setActive('card-maker'); setNotice('Saved! Card Ready'); setTimeout(() => setNotice(''), 3000); loadData();
+    
     setModal(false); setNotice('Saved!'); setTimeout(() => setNotice(''), 3000); loadData();
   }
 
@@ -181,7 +183,8 @@ const [isShopkeeperUser, setIsShopkeeperUser] = useState(false);
         <header className="topbar"><button className="icon-btn mobile-menu" onClick={() => setMobileNav(true)}><Menu /></button><div className="crumb">Workspace <ChevronRight size={14} /> <b>{active}</b></div></header>
         <div className="content">
           {active === 'dashboard' && <><div className="page-heading"><h1>Welcome back<span className="blue-dot">.</span></h1><button className="primary-btn" onClick={openNew}><Plus size={18} /> Add new shop</button></div><div className="stat-grid"><Stat icon={<Store />} label="Total shops" value={shops.length.toString()} note="Admin + Workers" /><Stat icon={<Award />} label="Active Workers" value={allWorkerEmails.length.toString()} note="Team members" /><Stat icon={<ShieldCheck />} label="Status" value="Ready" note="Online" green /></div><ShopTable shops={shops.slice(0, 5)} onEdit={openEdit} onDelete={deleteShop} onSelect={setSelected} isAdmin={true} /></>}
-                  {active === 'stock-admin' && <AdminShopkeeperManager />}
+                  {active === 'card-maker' && <CardMaker shops={shops} autoShop={autoCardShop} />}
+          
           {active === 'card-maker' && <CardMaker shops={shops} />}
           {active === 'workers' && (
             <>
