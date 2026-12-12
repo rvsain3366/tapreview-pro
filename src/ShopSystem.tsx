@@ -348,7 +348,7 @@ export function AdminShopkeeperManager() {
       )}
     </div>
   );
-}
+
 
 export function PublicCatalogPage({ slug }: { slug: string }) {
   const [shop, setShop] = useState<any>(null);
