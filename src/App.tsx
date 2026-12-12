@@ -127,15 +127,18 @@ const [isShopkeeperUser, setIsShopkeeperUser] = useState(false);
       youtube_url: form.youtube_url,
       website_url: form.website_url,
       custom_links: Array.isArray(form.custom_links) ? form.custom_links : [],
-      cover_photo: form.cover_photo || ''
+            cover_photo: form.cover_photo || '',
+      shop_category: form.shop_category || 'Kirana / General Store',
+      consultation_fee: Number(form.consultation_fee || 0),
+      upi_id: form.upi_id || ''
     };
     if (!editing) { payload.created_by_email = userEmail; payload.commission_amount = isAdmin ? 0 : COMMISSION; }
     const { error } = editing ? await supabase!.from('shops').update(payload).eq('id', editing.id) : await supabase!.from('shops').insert(payload);
     setBusy(false);
+    if (error) { alert(error.message); return; }
     setModal(false); setAutoCardShop(payload); setActive('card-maker'); setNotice('Saved! Card Ready'); setTimeout(() => setNotice(''), 3000); loadData();
-    
-    setModal(false); setNotice('Saved!'); setTimeout(() => setNotice(''), 3000); loadData();
   }
+  
 
   async function deleteShop(s: any) {
     if (!confirm(`Delete ${s.name}?`)) return;
