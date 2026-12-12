@@ -528,7 +528,7 @@ export function ShopkeeperApp({ session, onLogout }: { session: any; onLogout: (
     </div>
   );
 
-
+}
 export function PublicCatalogPage({ slug }: { slug: string }) {
   const [shop, setShop] = useState<any>(null);
   const [products, setProducts] = useState<any[]>([]);
@@ -639,4 +639,4 @@ export function PublicCatalogPage({ slug }: { slug: string }) {
     </div>
   );
 }
-}
+
