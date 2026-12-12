@@ -5,6 +5,8 @@ import { WorkerView } from './WorkerView';
 import { NavItem, Stat, ShopTable, Login, ShopModal, ShopDetail, PublicPage } from './Modals';
 import { Activity, Check, ChevronRight, LogOut, Menu, Package, Plus, RotateCcw, Search, ShieldCheck, Store, UserPlus, X, Zap, Award } from 'lucide-react';
 import { AdminShopkeeperManager, ShopkeeperApp, PublicCatalogPage } from './ShopSystem';
+import { CardMaker } from './CardMaker';
+
 const ADMIN_EMAIL = 'rvsaini35184@gmail.com';
 const COMMISSION = 100;
 
