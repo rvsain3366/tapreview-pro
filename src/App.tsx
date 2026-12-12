@@ -182,7 +182,7 @@ const [isShopkeeperUser, setIsShopkeeperUser] = useState(false);
         <div className="content">
           {active === 'dashboard' && <><div className="page-heading"><h1>Welcome back<span className="blue-dot">.</span></h1><button className="primary-btn" onClick={openNew}><Plus size={18} /> Add new shop</button></div><div className="stat-grid"><Stat icon={<Store />} label="Total shops" value={shops.length.toString()} note="Admin + Workers" /><Stat icon={<Award />} label="Active Workers" value={allWorkerEmails.length.toString()} note="Team members" /><Stat icon={<ShieldCheck />} label="Status" value="Ready" note="Online" green /></div><ShopTable shops={shops.slice(0, 5)} onEdit={openEdit} onDelete={deleteShop} onSelect={setSelected} isAdmin={true} /></>}
                   {active === 'stock-admin' && <AdminShopkeeperManager />}
-          
+          {active === 'card-maker' && <CardMaker shops={shops} />}
           {active === 'workers' && (
             <>
               <div className="page-heading"><h1>Workers & Commission<span className="blue-dot">.</span></h1></div>
