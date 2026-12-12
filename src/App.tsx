@@ -171,7 +171,8 @@ const [isShopkeeperUser, setIsShopkeeperUser] = useState(false);
           <NavItem icon={<Store />} label="All Shops" active={active === 'shops'} onClick={() => { setActive('shops'); setMobileNav(false); }} />
                     <NavItem icon={<Package />} label="Shopkeeper Stock" active={active === 'stock-admin'} onClick={() => { setActive('stock-admin'); setMobileNav(false); }} />
           
-          <a href="/card-maker.html" className="nav-item" style={{ textDecoration: 'none', color: '#60a5fa', fontWeight: 'bold' }}><span>🎨</span><span>Card Design Maker</span></a>
+          <NavItem icon={<span>🎨</span>} label="Card Design Maker" active={active === 'card-maker'} onClick={() => { setActive('card-maker'); setMobileNav(false); }} />
+          
         </nav>
         <div className="sidebar-bottom"><div className="user-row"><div className="avatar">A</div><div className="user-info"><b>Admin</b><small>{session.user.email}</small></div><button className="icon-btn" onClick={logout}><LogOut size={17} /></button></div></div>
       </aside>
