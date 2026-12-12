@@ -71,14 +71,6 @@ export function AdminShopkeeperManager() {
     } catch (err: any) {
       alert(err?.message || 'Error');
     }
-      async function resetShopkeeperPass(acc: any) {
-    const newPass = prompt(`${acc.shop_name} का नया पासवर्ड डालें (कम से कम 6 अक्षर):`);
-    if (!newPass || newPass.length < 6) { alert('कम से कम 6 अक्षरों का पासवर्ड डालें'); return; }
-    const { error } = await supabase!.rpc('admin_reset_shopkeeper_password', { target_user_id: acc.owner_user_id, new_password: newPass });
-    if (error) alert(error.message);
-    else alert('✅ नया पासवर्ड सेव हो गया: ' + newPass);
-      }
-    
     setBusy(false);
   }
 
@@ -86,6 +78,14 @@ export function AdminShopkeeperManager() {
     navigator.clipboard.writeText(text);
     setCopied(text);
     setTimeout(() => setCopied(''), 2000);
+  }
+
+  async function resetShopkeeperPass(acc: any) {
+    const newPass = prompt(`${acc.shop_name} का नया पासवर्ड डालें (कम से कम 6 अक्षर):`);
+    if (!newPass || newPass.length < 6) { alert('कम से कम 6 अक्षरों का पासवर्ड डालें'); return; }
+    const { error } = await supabase!.rpc('admin_reset_shopkeeper_password', { target_user_id: acc.owner_user_id, new_password: newPass });
+    if (error) alert(error.message);
+    else alert('✅ नया पासवर्ड सेव हो गया: ' + newPass);
   }
 
   const baseUrl = window.location.origin;
@@ -106,24 +106,25 @@ export function AdminShopkeeperManager() {
 
       <div className="table-card">
         <table>
-          <thead><tr><th>SHOP NAME</th><th>LOGIN EMAIL</th><th>PUBLIC CATALOG LINK</th></tr></thead>
+          <thead><tr><th>SHOP & EMAIL</th><th>CATALOG & PASSWORD</th></tr></thead>
           <tbody>
             {accounts.map(acc => {
               const catUrl = `${baseUrl}/catalog/${acc.shop_slug}`;
               return (
                 <tr key={acc.id}>
-                  <td><b>{acc.shop_name}</b></td>
-                  <td>{acc.owner_email}</td>
                   <td>
-                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                      <a href={catUrl} target="_blank" rel="noreferrer" style={{ color: '#2563eb', fontSize: '13px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>Open <ExternalLink size={13} /></a>
+                    <b>{acc.shop_name}</b>
+                    <div style={{ fontSize: '12px', color: '#64748b' }}>{acc.owner_email}</div>
+                  </td>
+                  <td>
+                    <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
+                      <a href={catUrl} target="_blank" rel="noreferrer" style={{ color: '#2563eb', fontSize: '12px', display: 'inline-flex', alignItems: 'center', gap: '3px', padding: '4px 8px', border: '1px solid #bfdbfe', borderRadius: '6px' }}>Open <ExternalLink size={12} /></a>
                       <button className="outline-btn" onClick={() => copyLink(catUrl)} style={{ padding: '4px 8px', fontSize: '12px' }}>
-                        {copied === catUrl ? <Check size={13} /> : <Copy size={13} />} Copy
+                        {copied === catUrl ? <Check size={12} /> : <Copy size={12} />} Copy
                       </button>
-                      <button className="outline-btn" onClick={() => resetShopkeeperPass(acc)} style={{ padding: '4px 8px', fontSize: '12px', color: '#dc2626', borderColor: '#fca5a5' }}>
-                        <KeyRound size={13} /> Pass
+                      <button className="outline-btn" onClick={() => resetShopkeeperPass(acc)} style={{ padding: '4px 8px', fontSize: '12px', color: '#dc2626', borderColor: '#fca5a5', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                        <KeyRound size={12} /> Pass
                       </button>
-                      
                     </div>
                   </td>
                 </tr>
@@ -209,9 +210,7 @@ export function ShopkeeperApp({ session, onLogout }: { session: any; onLogout: (
         purchase_rate: bRate,
         total_amount: total,
         paid_amount: paid,
-        pending_amount: pending
-      });
-      setPName(''); setImgData(''); setMrp(''); setSellPrice(''); setQty(''); setBuyRate(''); setSupplier(''); setMfd(''); setExp(''); setPaidAmt('');
+              setPName(''); setImgData(''); setMrp(''); setSellPrice(''); setQty(''); setBuyRate(''); setSupplier(''); setMfd(''); setExp(''); setPaidAmt('');
       alert('सामान और स्टॉक जुड़ गया!');
       setTab('stock');
       loadShopData();
@@ -327,7 +326,7 @@ export function ShopkeeperApp({ session, onLogout }: { session: any; onLogout: (
             return (
               <div key={pur.id} style={{ background: '#fff', padding: '12px', borderRadius: '12px', border: isExpiring ? '1.5px solid #ef4444' : '1px solid #e2e8f0' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <b>{prod?.product_name || 'Item'} ({pur.quantity_added} पीस)</b>
+                                    <b>{prod?.product_name || 'Item'} ({pur.quantity_added} पीस)</b>
                   <span style={{ fontSize: '12px', color: '#64748b' }}>{pur.purchase_date}</span>
                 </div>
                 <div style={{ fontSize: '13px', marginTop: '4px' }}>पार्टी: <b>{pur.supplier_name}</b> | खरीद रेट: ₹{pur.purchase_rate}</div>
@@ -337,7 +336,7 @@ export function ShopkeeperApp({ session, onLogout }: { session: any; onLogout: (
                   </div>
                 )}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '8px', paddingTop: '8px', borderTop: '1px dashed #e2e8f0', fontSize: '13px' }}>
-<span>कुल: ₹{pur.total_amount} | दिया: ₹{pur.paid_amount} | <b style={{ color: pur.pending_amount > 0 ? '#dc2626' : '#16a34a' }}>बकाया: ₹{pur.pending_amount}</b></span>
+                  <span>कुल: ₹{pur.total_amount} | दिया: ₹{pur.paid_amount} | <b style={{ color: pur.pending_amount > 0 ? '#dc2626' : '#16a34a' }}>बकाया: ₹{pur.pending_amount}</b></span>
                   {pur.pending_amount > 0 && <button onClick={() => clearPending(pur)} style={{ padding: '4px 10px', borderRadius: '6px', background: '#16a34a', color: '#fff', border: 'none', fontSize: '12px' }}>जमा करें</button>}
                 </div>
               </div>
@@ -391,7 +390,7 @@ export function PublicCatalogPage({ slug }: { slug: string }) {
           const hasDiscount = Number(p.mrp) > Number(p.selling_price);
           return (
             <div key={p.id} style={{ background: '#fff', borderRadius: '12px', border: '1px solid #e2e8f0', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-              {p.image_url ? <img src={p.image_url} alt={p.product_name} style={{ width: '100%', height: '130px', objectFit: 'cover' }} /> : <div style={{ width: '100%', height: '130px', background: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Package size={32} color="#cbd5e1" /></div>}
+              {p.image_url ? <img src={p.image_url} alt={p.product_name} style={{ width: '100%', height: '130px', objectFit: 'cover' }} /> : <div style={{ width: '100%', height: '130px', background: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Package size={32} color="#94a3b8" /></div>}
               <div style={{ padding: '10px', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                 <b style={{ fontSize: '14px', color: '#0f172a', marginBottom: '6px' }}>{p.product_name}</b>
                 <div>
@@ -410,4 +409,7 @@ export function PublicCatalogPage({ slug }: { slug: string }) {
       </div>
     </div>
   );
-}
+              }
+
+      });
+    
