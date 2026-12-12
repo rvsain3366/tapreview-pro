@@ -210,6 +210,9 @@ export function ShopkeeperApp({ session, onLogout }: { session: any; onLogout: (
         purchase_rate: bRate,
         total_amount: total,
         paid_amount: paid,
+                pending_amount: pending
+      });
+      
               setPName(''); setImgData(''); setMrp(''); setSellPrice(''); setQty(''); setBuyRate(''); setSupplier(''); setMfd(''); setExp(''); setPaidAmt('');
       alert('सामान और स्टॉक जुड़ गया!');
       setTab('stock');
