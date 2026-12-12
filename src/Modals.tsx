@@ -255,8 +255,9 @@ export function PublicPage({ slug }: any) {
   const upiLink = shop.upi_id ? `upi://pay?pa=${encodeURIComponent(shop.upi_id)}&pn=${encodeURIComponent(shop.name)}&am=${shop.consultation_fee}&cu=INR` : '';
 
   return (
-    <div style={{ minHeight: '100vh', background: 'linear-gradient(160deg, #07122b 0%, #162447 55%, #0f172a 100%)', color: '#ffffff', display: 'flex', justifyContent: 'center', alignItems: 'center', padding: '18px 14px', fontFamily: 'system-ui, -apple-system, sans-serif' }}>
-      <main style={{ width: '100%', maxWidth: '420px', background: 'rgba(15, 23, 42, 0.95)', borderRadius: '26px', overflow: 'hidden', border: '2px solid rgba(212, 175, 55, 0.55)', boxShadow: '0 24px 60px rgba(0, 0, 0, 0.65)' }}>
+        <div style={{ minHeight: '100vh', width: '100%', background: 'linear-gradient(160deg, #07122b 0%, #162447 55%, #0f172a 100%)', color: '#ffffff', display: 'flex', justifyContent: 'center', alignItems: 'stretch', padding: '8px', boxSizing: 'border-box', fontFamily: 'system-ui, -apple-system, sans-serif' }}>
+      <main style={{ width: '100%', maxWidth: '520px', margin: '0 auto', background: 'rgba(15, 23, 42, 0.96)', borderRadius: '24px', overflow: 'hidden', border: '2px solid rgba(212, 175, 55, 0.65)', boxShadow: '0 24px 60px rgba(0, 0, 0, 0.65)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+        
         {shop.cover_photo ? (
           <div style={{ background: '#07122b', padding: '12px 12px 0', textAlign: 'center' }}>
             <img src={shop.cover_photo} alt={shop.name} style={{ width: '100%', maxHeight: '240px', objectFit: 'contain', borderRadius: '16px', display: 'block', margin: '0 auto', background: '#0b1938' }} />
