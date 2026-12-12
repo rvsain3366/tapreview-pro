@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import { supabase } from './lib/supabase';
 import { slugify } from './lib/types';
-import { Camera, Check, Copy, ExternalLink, LogOut, Package, Search, Store, UserPlus, AlertTriangle } from 'lucide-react';
+import { Camera, Check, Copy, ExternalLink, KeyRound, LogOut, Package, Search, Store, UserPlus, AlertTriangle } from 'lucide-react';
 
 async function compressTo10KB(file: File): Promise<string> {
   return new Promise((resolve) => {
@@ -71,6 +71,14 @@ export function AdminShopkeeperManager() {
     } catch (err: any) {
       alert(err?.message || 'Error');
     }
+      async function resetShopkeeperPass(acc: any) {
+    const newPass = prompt(`${acc.shop_name} का नया पासवर्ड डालें (कम से कम 6 अक्षर):`);
+    if (!newPass || newPass.length < 6) { alert('कम से कम 6 अक्षरों का पासवर्ड डालें'); return; }
+    const { error } = await supabase!.rpc('admin_reset_shopkeeper_password', { target_user_id: acc.owner_user_id, new_password: newPass });
+    if (error) alert(error.message);
+    else alert('✅ नया पासवर्ड सेव हो गया: ' + newPass);
+      }
+    
     setBusy(false);
   }
 
@@ -112,6 +120,10 @@ export function AdminShopkeeperManager() {
                       <button className="outline-btn" onClick={() => copyLink(catUrl)} style={{ padding: '4px 8px', fontSize: '12px' }}>
                         {copied === catUrl ? <Check size={13} /> : <Copy size={13} />} Copy
                       </button>
+                      <button className="outline-btn" onClick={() => resetShopkeeperPass(acc)} style={{ padding: '4px 8px', fontSize: '12px', color: '#dc2626', borderColor: '#fca5a5' }}>
+                        <KeyRound size={13} /> Pass
+                      </button>
+                      
                     </div>
                   </td>
                 </tr>
