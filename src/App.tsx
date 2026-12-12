@@ -4,7 +4,7 @@ import { emptyShop, slugify } from './lib/types';
 import { WorkerView } from './WorkerView';
 import { NavItem, Stat, ShopTable, Login, ShopModal, ShopDetail, PublicPage } from './Modals';
 import { Activity, Check, ChevronRight, LogOut, Menu, Plus, RotateCcw, Search, ShieldCheck, Store, UserPlus, X, Zap, Award } from 'lucide-react';
-
+import { AdminShopkeeperManager, ShopkeeperApp, PublicCatalogPage } from './ShopSystem';
 const ADMIN_EMAIL = 'rvsaini35184@gmail.com';
 const COMMISSION = 100;
 
@@ -29,7 +29,9 @@ export default function App() {
   const [newWorkerPass, setNewWorkerPass] = useState('');
   const [creatingWorker, setCreatingWorker] = useState(false);
   const [lockedDevices, setLockedDevices] = useState<string[]>([]);
-
+const [isShopkeeperUser, setIsShopkeeperUser] = useState(false);
+  const isCatalogPublic = window.location.pathname.startsWith('/catalog/');
+  const catalogSlug = window.location.pathname.replace('/catalog/', '').replace(/\//g, '');
   const isPublic = window.location.pathname.startsWith('/shop/');
   const publicSlug = window.location.pathname.replace('/shop/', '').replace(/\//g, '');
 
@@ -47,6 +49,12 @@ export default function App() {
 
   async function loadData() {
     if (!supabase) return;
+        if (!isAdmin && session?.user?.id) {
+      const { data: sk } = await supabase.from('shop_accounts').select('id').eq('owner_user_id', session.user.id).maybeSingle();
+      if (sk) { setIsShopkeeperUser(true); return; }
+    }
+    setIsShopkeeperUser(false);
+    
     const { data, error } = await supabase.from('shops').select('*').order('created_at', { ascending: false });
     if (error) { setNotice(error.message); return; }
     const all = data || [];
@@ -141,10 +149,13 @@ export default function App() {
   }, {}));
 
   const allWorkerEmails = Array.from(new Set([...workerStats.map(w => w.email), ...lockedDevices]));
-
+  if (isCatalogPublic) return <PublicCatalogPage slug={catalogSlug} />;
+  
   if (isPublic) return <PublicPage slug={publicSlug} />;
   if (authLoading) return <div className="center-screen"><div className="spinner" /></div>;
   if (!session) return <Login email={loginEmail} setEmail={setLoginEmail} password={loginPassword} setPassword={setLoginPassword} onSubmit={login} error={loginError} />;
+  if (isShopkeeperUser) return <ShopkeeperApp session={session} onLogout={logout} />;
+  
   if (!isAdmin) return <WorkerView userEmail={userEmail} shops={shops} commission={COMMISSION} openNew={openNew} openEdit={openEdit} deleteShop={deleteShop} setSelected={setSelected} logout={logout} mobileNav={mobileNav} setMobileNav={setMobileNav} notice={notice} modal={modal} ShopModal={ShopModal} form={form} setForm={setForm} update={update} setModal={setModal} saveShop={saveShop} busy={busy} editing={editing} selected={selected} ShopDetail={ShopDetail} ShopTable={ShopTable} />;
 
   return (
@@ -156,6 +167,8 @@ export default function App() {
           <NavItem icon={<Activity />} label="Overview" active={active === 'dashboard'} onClick={() => { setActive('dashboard'); setMobileNav(false); }} />
           <NavItem icon={<Award />} label="Workers & Commission" active={active === 'workers'} onClick={() => { setActive('workers'); setMobileNav(false); }} />
           <NavItem icon={<Store />} label="All Shops" active={active === 'shops'} onClick={() => { setActive('shops'); setMobileNav(false); }} />
+                    <NavItem icon={<Package />} label="Shopkeeper Stock" active={active === 'stock-admin'} onClick={() => { setActive('stock-admin'); setMobileNav(false); }} />
+          
           <a href="/card-maker.html" className="nav-item" style={{ textDecoration: 'none', color: '#60a5fa', fontWeight: 'bold' }}><span>🎨</span><span>Card Design Maker</span></a>
         </nav>
         <div className="sidebar-bottom"><div className="user-row"><div className="avatar">A</div><div className="user-info"><b>Admin</b><small>{session.user.email}</small></div><button className="icon-btn" onClick={logout}><LogOut size={17} /></button></div></div>
@@ -165,6 +178,8 @@ export default function App() {
         <header className="topbar"><button className="icon-btn mobile-menu" onClick={() => setMobileNav(true)}><Menu /></button><div className="crumb">Workspace <ChevronRight size={14} /> <b>{active}</b></div></header>
         <div className="content">
           {active === 'dashboard' && <><div className="page-heading"><h1>Welcome back<span className="blue-dot">.</span></h1><button className="primary-btn" onClick={openNew}><Plus size={18} /> Add new shop</button></div><div className="stat-grid"><Stat icon={<Store />} label="Total shops" value={shops.length.toString()} note="Admin + Workers" /><Stat icon={<Award />} label="Active Workers" value={allWorkerEmails.length.toString()} note="Team members" /><Stat icon={<ShieldCheck />} label="Status" value="Ready" note="Online" green /></div><ShopTable shops={shops.slice(0, 5)} onEdit={openEdit} onDelete={deleteShop} onSelect={setSelected} isAdmin={true} /></>}
+                  {active === 'stock-admin' && <AdminShopkeeperManager />}
+          
           {active === 'workers' && (
             <>
               <div className="page-heading"><h1>Workers & Commission<span className="blue-dot">.</span></h1></div>
