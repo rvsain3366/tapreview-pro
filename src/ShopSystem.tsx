@@ -639,3 +639,4 @@ export function PublicCatalogPage({ slug }: { slug: string }) {
     </div>
   );
 }
+}
