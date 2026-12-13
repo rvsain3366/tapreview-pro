@@ -6,6 +6,8 @@ import { NavItem, Stat, ShopTable, Login, ShopModal, ShopDetail, PublicPage } fr
 import { Activity, Check, ChevronRight, LogOut, Menu, Package, Plus, RotateCcw, Search, ShieldCheck, Store, UserPlus, X, Zap, Award } from 'lucide-react';
 import { AdminShopkeeperManager, ShopkeeperApp, PublicCatalogPage } from './ShopSystem';
 import { CardMaker } from './CardMaker';
+import ReferralOrderForm from './components/ReferralOrderForm';
+import AdminReferralPanel from './components/AdminReferralPanel';
 
 const ADMIN_EMAIL = 'rvsaini35184@gmail.com';
 const COMMISSION = 100;
@@ -156,7 +158,9 @@ const [isShopkeeperUser, setIsShopkeeperUser] = useState(false);
   }, {}));
 
   const allWorkerEmails = Array.from(new Set([...workerStats.map(w => w.email), ...lockedDevices]));
+    if (window.location.pathname.startsWith('/order') || new URLSearchParams(window.location.search).has('ref')) return <ReferralOrderForm />;
   if (isCatalogPublic) return <PublicCatalogPage slug={catalogSlug} />;
+  
   
   if (isPublic) return <PublicPage slug={publicSlug} />;
   if (authLoading) return <div className="center-screen"><div className="spinner" /></div>;
@@ -177,6 +181,8 @@ const [isShopkeeperUser, setIsShopkeeperUser] = useState(false);
                     <NavItem icon={<Package />} label="Shopkeeper Stock" active={active === 'stock-admin'} onClick={() => { setActive('stock-admin'); setMobileNav(false); }} />
           
           <NavItem icon={<span>🎨</span>} label="Card Design Maker" active={active === 'card-maker'} onClick={() => { setActive('card-maker'); setMobileNav(false); }} />
+                    <NavItem icon={<span>💰</span>} label="Refer & Earn Payouts" active={active === 'referral-admin'} onClick={() => { setActive('referral-admin'); setMobileNav(false); }} />
+          <NavItem icon={<span>➕</span>} label="New Referral Order" active={active === 'referral-order'} onClick={() => { setActive('referral-order'); setMobileNav(false); }} />
           
         </nav>
         <div className="sidebar-bottom"><div className="user-row"><div className="avatar">A</div><div className="user-info"><b>Admin</b><small>{session.user.email}</small></div><button className="icon-btn" onClick={logout}><LogOut size={17} /></button></div></div>
@@ -188,6 +194,8 @@ const [isShopkeeperUser, setIsShopkeeperUser] = useState(false);
           {active === 'dashboard' && <><div className="page-heading"><h1>Welcome back<span className="blue-dot">.</span></h1><button className="primary-btn" onClick={openNew}><Plus size={18} /> Add new shop</button></div><div className="stat-grid"><Stat icon={<Store />} label="Total shops" value={shops.length.toString()} note="Admin + Workers" /><Stat icon={<Award />} label="Active Workers" value={allWorkerEmails.length.toString()} note="Team members" /><Stat icon={<ShieldCheck />} label="Status" value="Ready" note="Online" green /></div><ShopTable shops={shops.slice(0, 5)} onEdit={openEdit} onDelete={deleteShop} onSelect={setSelected} isAdmin={true} /></>}
                   {active === 'card-maker' && <CardMaker shops={shops} autoShop={autoCardShop} />}
                     {active === 'stock-admin' && <AdminShopkeeperManager />}
+                    {active === 'referral-admin' && <AdminReferralPanel />}
+          {active === 'referral-order' && <ReferralOrderForm />}
           
           
           {active === 'workers' && (
