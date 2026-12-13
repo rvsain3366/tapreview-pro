@@ -51,7 +51,7 @@ export default function ReferralOrderForm() {
     setLoading(true);
     const finalRefCode = formData.referralcode.trim() ? formData.referralcode.trim().toUpperCase() : 'DIRECT';
 
-    const { data, error } = await supabase
+    const { data, error } = await supabase!
       .from('referralorders')
       .insert([
         {
