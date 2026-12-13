@@ -1,10 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { supabase } from '../supabaseClient';
-
+import { supabase } from './lib/supabase';
 const COMPANY_UPI_ID = "9467235184-4@ybl";
 const COMPANY_NAME = "Ravkirkesh - Tag Review Pro";
 const ADVANCE_AMOUNT = 99;
-
 export default function ReferralOrderForm() {
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [loading, setLoading] = useState(false);
@@ -32,8 +30,7 @@ export default function ReferralOrderForm() {
   }, []);
 
   const upiLink = `upi://pay?pa=${COMPANY_UPI_ID}&pn=${encodeURIComponent(COMPANY_NAME)}&am=${ADVANCE_AMOUNT}&cu=INR&tn=${encodeURIComponent('TagReviewPro Advance')}`;
-  const qrImageUrl = `https://qrserver.com{encodeURIComponent(upiLink)}`;
-
+      const qrImageUrl = ['https:/', 'api' + '.qrserver.com', 'v1', 'create-qr-code', '?size=240x240&data=' + encodeURIComponent(upiLink)].join('/');
 
   const handleNextToPayment = (e: React.FormEvent) => {
     e.preventDefault();
