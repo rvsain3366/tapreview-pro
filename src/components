@@ -34,6 +34,7 @@ export default function ReferralOrderForm() {
   const upiLink = `upi://pay?pa=${COMPANY_UPI_ID}&pn=${encodeURIComponent(COMPANY_NAME)}&am=${ADVANCE_AMOUNT}&cu=INR&tn=${encodeURIComponent('TagReviewPro Advance')}`;
   const qrImageUrl = `https://qrserver.com{encodeURIComponent(upiLink)}`;
 
+
   const handleNextToPayment = (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.shopname || !formData.shopownerphone || !formData.shopcityaddress) {
