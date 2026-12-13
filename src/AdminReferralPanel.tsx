@@ -156,11 +156,22 @@ export default function AdminReferralPanel() {
                   <td className="p-3">
                     <div className="font-bold text-gray-900">{order.shopname} <span className="text-xs font-normal text-gray-500">({order.shopcategory})</span></div>
                     <div className="text-xs text-gray-600">📞 {order.shopownerphone} | 📍 {order.shopcityaddress}</div>
-                    {order.generatedshopcode && (
-                      <div className="mt-1 inline-block bg-purple-100 text-purple-800 text-xs font-mono font-bold px-2 py-0.5 rounded">
-                        नया दुकान कोड: {order.generatedshopcode}
+                                        {order.generatedshopcode && (
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                        <span className="bg-purple-100 text-purple-800 text-xs font-mono font-bold px-2 py-0.5 rounded">
+                          कोड: {order.generatedshopcode}
+                        </span>
+                        <a
+                          href={['https:/', 'api' + '.whatsapp.com', 'send?phone=91' + order.shopownerphone.replace(/\D/g, '').slice(-10) + '&text=' + encodeURIComponent(`नमस्ते ${order.shopname} जी! आपकी दुकान पर Tag Review Pro QR लग गया है। आपका रेफरल कोड *${order.generatedshopcode}* है। अपने लिंक (${window.location.origin}/?ref=${order.generatedshopcode}) से 5 दुकानें जोड़ें और ₹50 प्रति दुकान पाएं!`)].join('/')}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="bg-green-600 text-white text-xs font-bold px-2.5 py-1 rounded shadow"
+                        >
+                          📲 WhatsApp कोड भेजें
+                        </a>
                       </div>
                     )}
+                    
                   </td>
                   <td className="p-3">
                     <div className="font-semibold text-gray-800">{order.referrername} ({order.referralcode})</div>
