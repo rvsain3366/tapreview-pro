@@ -337,7 +337,12 @@ export function ShopkeeperApp({ session, onLogout }: { session: any; onLogout: (
   const todaySales = sales.filter(s => (s.sale_date || '').slice(0, 10) === todayStr);
   const todayTotal = todaySales.reduce((sum, s) => sum + Number(s.amount || 0), 0);
   const isProMode = isConsultCategory(shop.shop_category);
-  const catalogUrl = `${window.location.origin}/catalog/${shop.shop_slug}`;
+    const catalogUrl = `${window.location.origin}/catalog/${shop.shop_slug}`;
+  const myShopRefCode = 'TRP-' + (shop.shop_name || 'SHP').replace(/[^a-zA-Z0-9]/g, '').toUpperCase().padEnd(3, 'X').slice(0, 3) + String(shop.id || '0000').replace(/[^0-9a-zA-Z]/g, '').toUpperCase().slice(-4);
+  const myRefLink = `${window.location.origin}/?ref=${myShopRefCode}`;
+  const myRefWaText = encodeURIComponent(`नमस्ते! मैंने अपनी दुकान *${shop.shop_name}* के लिए *Tag Review Pro* का स्मार्ट Google रिव्यू QR लगवाया है। आप भी नीचे दिए लिंक से ऑर्डर करें:\n${myRefLink}\nमेरा रेफरल कोड: *${myShopRefCode}*`);
+  const myRefShareUrl = ['https:/', 'api' + '.whatsapp.com', 'send?text=' + myRefWaText].join('/');
+  
       
   if (isProMode) {
     const shareText = encodeURIComponent(`नमस्ते! ${shop.shop_name} से सलाह / अप्वाइंटमेंट के लिए पहले फीस (₹${consultFee || 0}) जमा करें और तुरंत बात करें:\n${catalogUrl}`);
@@ -406,7 +411,17 @@ export function ShopkeeperApp({ session, onLogout }: { session: any; onLogout: (
         </div>
         <button onClick={onLogout} style={{ background: '#1e293b', color: '#fff', border: 'none', padding: '8px 10px', borderRadius: '8px', cursor: 'pointer' }}><LogOut size={16} /></button>
       </div>
-
+      <div style={{ background: '#eff6ff', border: '1.5px solid #93c5fd', padding: '12px', borderRadius: '14px', marginBottom: '12px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+          <b style={{ fontSize: '13px', color: '#1e3a8a' }}>🎁 Refer & Earn ₹50 / दुकान</b>
+          <span style={{ background: '#1e3a8a', color: '#fff', padding: '2px 8px', borderRadius: '6px', fontFamily: 'monospace', fontWeight: 700, fontSize: '12px' }}>{myShopRefCode}</span>
+        </div>
+        <div style={{ fontSize: '11px', color: '#334155', marginBottom: '8px' }}>5 दुकानें जोड़ने और उनके QR एक्टिवेट होने पर ₹250+ सीधे आपकी UPI पर मिलेंगे।</div>
+        <a href={myRefShareUrl} target="_blank" rel="noopener noreferrer" style={{ display: 'block', textAlign: 'center', background: '#16a34a', color: '#fff', padding: '9px', borderRadius: '9px', fontWeight: 700, fontSize: '13px', textDecoration: 'none' }}>
+          📲 WhatsApp पर आगे दुकान जोड़ें (₹50 कमाएं)
+        </a>
+      </div>
+      
       <div style={{ display: 'flex', gap: '6px', marginBottom: '14px', flexWrap: 'wrap' }}>
         <button onClick={() => setTab('stock')} style={{ flex: 1, minWidth: '80px', padding: '9px 6px', borderRadius: '10px', border: 'none', fontWeight: 'bold', fontSize: '12px', background: tab === 'stock' ? '#2563eb' : '#e2e8f0', color: tab === 'stock' ? '#fff' : '#1e293b' }}>📦 स्टॉक ({products.length})</button>
         <button onClick={() => setTab('add')} style={{ flex: 1, minWidth: '80px', padding: '9px 6px', borderRadius: '10px', border: 'none', fontWeight: 'bold', fontSize: '12px', background: tab === 'add' ? '#16a34a' : '#e2e8f0', color: tab === 'add' ? '#fff' : '#1e293b' }}>➕ नया माल</button>
