@@ -6,8 +6,8 @@ import { NavItem, Stat, ShopTable, Login, ShopModal, ShopDetail, PublicPage } fr
 import { Activity, Check, ChevronRight, LogOut, Menu, Package, Plus, RotateCcw, Search, ShieldCheck, Store, UserPlus, X, Zap, Award } from 'lucide-react';
 import { AdminShopkeeperManager, ShopkeeperApp, PublicCatalogPage } from './ShopSystem';
 import { CardMaker } from './CardMaker';
-import ReferralOrderForm from './components/ReferralOrderForm';
-import AdminReferralPanel from './components/AdminReferralPanel';
+import ReferralOrderForm from './components';
+import AdminReferralPanel from './AdminReferralPanel';
 
 const ADMIN_EMAIL = 'rvsaini35184@gmail.com';
 const COMMISSION = 100;
