@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { supabase } from './lib/supabase';
 import { slugify, SHOP_CATEGORIES } from './lib/types';
 import { isConsultCategory } from './Modals';
-import { Camera, Check, Copy, ExternalLink, KeyRound, LogOut, Search, Store, UserPlus, AlertTriangle, TrendingUp, Lock, ShoppingCart } from 'lucide-react';
+ import { Camera, Check, Copy, ExternalLink, KeyRound, LogOut, Search, Store, UserPlus, AlertTriangle, TrendingUp, Lock, ShoppingCart, Scale, Calendar, FolderOpen, FileText } from 'lucide-react';
 
 async function compressTo10KB(file: File): Promise<string> {
   return new Promise((resolve) => {
@@ -28,6 +28,31 @@ async function compressTo10KB(file: File): Promise<string> {
     };
   });
 }
+
+async function compressTo120KB(file: File): Promise<string> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.src = URL.createObjectURL(file);
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const MAX = 1100;
+      let w = img.width, h = img.height;
+      if (w > h && w > MAX) { h *= MAX / w; w = MAX; }
+      else if (h > MAX) { w *= MAX / h; h = MAX; }
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d')?.drawImage(img, 0, 0, w, h);
+      let q = 0.82;
+      const attempt = () => {
+        const dataUrl = canvas.toDataURL('image/jpeg', q);
+        const sizeKB = Math.round((dataUrl.length * 3) / 4 / 1024);
+        if (sizeKB <= 120 || q <= 0.25) resolve(dataUrl);
+        else { q -= 0.08; attempt(); }
+      };
+      attempt();
+    };
+  });
+}
+
 
 function getDefaultSizes(cat?: string): string[] {
   const c = (cat || '').toLowerCase();
@@ -227,31 +252,57 @@ export function ShopkeeperApp({ session, onLogout }: { session: any; onLogout: (
   const [takenBy, setTakenBy] = useState('');
   const [custPaidNow, setCustPaidNow] = useState('');
 
-  const [consultFee, setConsultFee] = useState('');
+    const [consultFee, setConsultFee] = useState('');
   const [upiId, setUpiId] = useState('');
   const [clientName, setClientName] = useState('');
   const [caseNote, setCaseNote] = useState('');
   const [nextDate, setNextDate] = useState('');
   const [receivedFee, setReceivedFee] = useState('');
 
+  // एडवोकेट केस फाइल, 120KB डॉक्यूमेंट्स और मुंशी सिंक स्टेट
+  const [isMunshi, setIsMunshi] = useState(false);
+  const [courtName, setCourtName] = useState('');
+  const [caseNo, setCaseNo] = useState('');
+  const [prevDate, setPrevDate] = useState('');
+  const [totalCaseFee, setTotalCaseFee] = useState('');
+  const [selectedCase, setSelectedCase] = useState<any>(null);
+  const [caseDocs, setCaseDocs] = useState<any[]>([]);
+  const [docTitle, setDocTitle] = useState('');
+  const [docBy, setDocBy] = useState('Self (Advocate)');
+  const [docDate, setDocDate] = useState(new Date().toISOString().slice(0, 10));
+  const [uploadingDoc, setUploadingDoc] = useState(false);
+  const [munshiEmail, setMunshiEmail] = useState('');
+  const [munshiPass, setMunshiPass] = useState('');
+
   useEffect(() => { loadShopData(); }, [session]);
 
   async function loadShopData() {
     if (!supabase || !session?.user) return;
-    const { data: sData } = await supabase.from('shop_accounts').select('*').eq('owner_user_id', session.user.id).single();
+    let { data: sData } = await supabase.from('shop_accounts').select('*').eq('owner_user_id', session.user.id).maybeSingle();
+    let munshiMode = false;
+    if (!sData) {
+      const { data: mData } = await supabase.from('shop_accounts').select('*').eq('munshi_user_id', session.user.id).maybeSingle();
+      if (mData) {
+        sData = mData;
+        munshiMode = true;
+      }
+    }
+    setIsMunshi(munshiMode);
     setShop(sData);
     if (sData) {
       setConsultFee(String(sData.consultation_fee || ''));
       setUpiId(sData.upi_id || '');
-      const { data: pData } = await supabase.from('shop_products').select('*').eq('shop_owner_id', session.user.id).order('created_at', { ascending: false });
+      const ownerId = sData.owner_user_id;
+      const { data: pData } = await supabase.from('shop_products').select('*').eq('shop_owner_id', ownerId).order('created_at', { ascending: false });
       setProducts(pData || []);
-      const { data: purData } = await supabase.from('stock_purchases').select('*').eq('shop_owner_id', session.user.id).order('purchase_date', { ascending: false });
+      const { data: purData } = await supabase.from('stock_purchases').select('*').eq('shop_owner_id', ownerId).order('purchase_date', { ascending: false });
       setPurchases(purData || []);
-      const { data: sList } = await supabase.from('shop_daily_sales').select('*').eq('shop_owner_id', session.user.id).order('created_at', { ascending: false }).limit(150);
+      const { data: sList } = await supabase.from('shop_daily_sales').select('*').eq('shop_owner_id', ownerId).order('created_at', { ascending: false }).limit(150);
       setSales(sList || []);
     }
     setLoading(false);
   }
+
 
   async function handleCamera(e: any) {
     const file = e.target.files?.[0];
@@ -463,7 +514,277 @@ export function ShopkeeperApp({ session, onLogout }: { session: any; onLogout: (
   const myRefLink = `${window.location.origin}/?ref=${myShopRefCode}`;
   const myRefWaText = encodeURIComponent(`नमस्ते! मैंने अपनी दुकान *${shop.shop_name}* के लिए *Tag Review Pro* का स्मार्ट Google रिव्यू QR लगवाया है। आप भी नीचे दिए लिंक से ऑर्डर करें:\n${myRefLink}\nमेरा रेफरल कोड: *${myShopRefCode}*`);
   const myRefShareUrl = ['https:/', 'api' + '.whatsapp.com', 'send?text=' + myRefWaText].join('/');
+  const isAdvocateMode = (shop.shop_category || '').toLowerCase().includes('advocate') || (shop.shop_category || '').toLowerCase().includes('lawyer');
 
+  if (isAdvocateMode) {
+    const todayCases = products.filter(c => c.next_date === todayStr);
+
+    async function addAdvocateCase(e: any) {
+      e.preventDefault();
+      if (!clientName.trim()) return;
+      const totFee = Number(totalCaseFee || 0);
+      const paidNow = Number(receivedFee || 0);
+      await supabase!.from('shop_products').insert({
+        shop_owner_id: shop.owner_user_id,
+        shop_slug: shop.shop_slug,
+        product_name: clientName.trim(),
+        court_name: courtName.trim(),
+        case_number: caseNo.trim(),
+        prev_date: prevDate,
+        next_date: nextDate,
+        case_purpose: caseNote.trim(),
+        item_size: `${courtName.trim()} | ${caseNo.trim()}`,
+        mrp: totFee,
+        selling_price: totFee,
+        paid_fee: paidNow,
+        current_stock: 1,
+        is_active: false
+      });
+      if (paidNow > 0) {
+        await supabase!.from('shop_daily_sales').insert({
+          shop_owner_id: shop.owner_user_id,
+          item_name: `${clientName.trim()} (${caseNo.trim() || 'Case'})`,
+          item_size: 'Advocate Case Fee',
+          qty: 1,
+          amount: paidNow
+        });
+      }
+      setClientName(''); setCourtName(''); setCaseNo(''); setPrevDate(''); setNextDate(''); setCaseNote(''); setTotalCaseFee(''); setReceivedFee('');
+      alert('✅ नया केस फाइल में जुड़ गया!');
+      loadShopData();
+    }
+
+    async function openCaseFile(c: any) {
+      setSelectedCase(c);
+      if (!isMunshi && supabase) {
+        const { data } = await supabase.from('advocate_case_docs').select('*').eq('case_id', c.id).order('created_at', { ascending: false });
+        setCaseDocs(data || []);
+      }
+    }
+
+    async function handleDocUpload(e: any) {
+      const file = e.target.files?.[0];
+      if (!file || !selectedCase || isMunshi) return;
+      setUploadingDoc(true);
+      try {
+        const img120 = await compressTo120KB(file);
+        await supabase!.from('advocate_case_docs').insert({
+          shop_owner_id: shop.owner_user_id,
+          case_id: selectedCase.id,
+          doc_title: docTitle.trim() || `दस्तावेज़ #${caseDocs.length + 1}`,
+          submitted_by: docBy,
+          doc_date: docDate,
+          image_data: img120
+        });
+        setDocTitle('');
+        const { data } = await supabase!.from('advocate_case_docs').select('*').eq('case_id', selectedCase.id).order('created_at', { ascending: false });
+        setCaseDocs(data || []);
+        alert('✅ 120KB दस्तावेज़ केस फाइल में जुड़ गया!');
+      } catch (err: any) {
+        alert(err?.message || 'Upload Error');
+      }
+      setUploadingDoc(false);
+    }
+
+    async function updateHearingByMunshiOrAdvocate(e: any) {
+      e.preventDefault();
+      if (!selectedCase) return;
+      await supabase!.from('shop_products').update({
+        prev_date: selectedCase.next_date || selectedCase.prev_date || '',
+        next_date: selectedCase.newNextDate ?? selectedCase.next_date,
+        case_purpose: selectedCase.newPurpose ?? selectedCase.case_purpose
+      }).eq('id', selectedCase.id);
+      alert('✅ अगली तारीख और Purpose अपडेट हो गया (एडवोकेट व मुंशी दोनों में सिंक)!');
+      setSelectedCase(null);
+      loadShopData();
+    }
+
+    async function createMunshiAccount(e: any) {
+      e.preventDefault();
+      if (!munshiEmail || munshiPass.length < 6) { alert('मुंशी की सही Email और कम से कम 6 अक्षरों का पासवर्ड डालें'); return; }
+      try {
+        const url = (import.meta as any).env.VITE_SUPABASE_URL;
+        const key = (import.meta as any).env.VITE_SUPABASE_ANON_KEY;
+        const tempClient = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+        const cleanM = munshiEmail.trim().toLowerCase();
+        const { data: mAuth, error: mErr } = await tempClient.auth.signUp({ email: cleanM, password: munshiPass });
+        if (mErr) throw mErr;
+        if (mAuth?.user) {
+          await supabase!.from('shop_accounts').update({ munshi_email: cleanM, munshi_user_id: mAuth.user.id }).eq('id', shop.id);
+          alert('✅ मुंशी का अकाउंट बन गया! अब मुंशी अपनी ID/Pass से सिर्फ तारीख और Position देख व अपडेट कर सकेगा।');
+          setMunshiEmail(''); setMunshiPass('');
+          loadShopData();
+        }
+      } catch (err: any) {
+        alert(err?.message || 'Error');
+      }
+    }
+        return (
+      <div style={{ maxWidth: '680px', margin: '0 auto', padding: '14px', fontFamily: 'sans-serif' }}>
+        <SupportBanner />
+
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#0f172a', color: '#fff', padding: '14px', borderRadius: '14px', marginBottom: '12px' }}>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <Scale size={18} color="#fde047" />
+              <b style={{ fontSize: '17px' }}>{shop.shop_name}</b>
+              <span style={{ background: isMunshi ? '#ea580c' : '#16a34a', padding: '2px 8px', borderRadius: '99px', fontSize: '10px', fontWeight: 700 }}>
+                {isMunshi ? '👤 मुंशी लॉगिन (Fees & Docs Hidden)' : '⚖️ Advocate Chamber'}
+              </span>
+            </div>
+            {!isMunshi && (
+              <div style={{ fontSize: '12px', color: '#fde68a', marginTop: '3px' }}>
+                कुल केस: <b>{products.length}</b> • आज की सुनवाई: <b style={{ color: '#4ade80' }}>{todayCases.length}</b> • आज की फीस: <b style={{ color: '#4ade80' }}>₹{todayTotal}</b>
+              </div>
+            )}
+          </div>
+          <button onClick={onLogout} style={{ background: '#1e293b', color: '#fff', border: 'none', padding: '8px 10px', borderRadius: '8px' }}><LogOut size={16} /></button>
+        </div>
+
+        {todayCases.length > 0 && !selectedCase && (
+          <div style={{ background: '#fefce8', border: '1.5px solid #facc15', padding: '10px 12px', borderRadius: '12px', marginBottom: '12px' }}>
+            <b style={{ fontSize: '13px', color: '#854d0e', display: 'flex', alignItems: 'center', gap: '5px' }}><Calendar size={15} /> आज की कोर्ट तारीख ({todayCases.length} केस):</b>
+            {todayCases.map(tc => (
+              <div key={tc.id} onClick={() => openCaseFile(tc)} style={{ fontSize: '12px', padding: '5px 0', borderBottom: '1px solid #fef08a', cursor: 'pointer', color: '#1e293b' }}>
+                👉 <b>{tc.product_name}</b> ({tc.court_name || 'Court'}) — Position: <b>{tc.case_purpose || 'Hearing'}</b>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {selectedCase ? (
+          <div style={{ background: '#fff', padding: '16px', borderRadius: '14px', border: '2px solid #2563eb', marginBottom: '14px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', borderBottom: '1px solid #e2e8f0', paddingBottom: '8px' }}>
+              <div>
+                <b style={{ fontSize: '17px', color: '#1e3a8a' }}>📂 {selectedCase.product_name}</b>
+                <div style={{ fontSize: '12px', color: '#475569' }}>कोर्ट: <b>{selectedCase.court_name || '-'}</b> | केस नं: <b>{selectedCase.case_number || '-'}</b></div>
+              </div>
+              <button onClick={() => setSelectedCase(null)} style={{ background: '#f1f5f9', border: '1px solid #cbd5e1', padding: '6px 12px', borderRadius: '8px', fontWeight: 700, fontSize: '12px' }}>← वापस लिस्ट</button>
+            </div>
+
+            {!isMunshi && (
+              <div style={{ background: '#f0fdf4', border: '1px solid #86efac', padding: '10px', borderRadius: '10px', marginBottom: '12px', fontSize: '13px', display: 'flex', justifyContent: 'space-between' }}>
+                <span>कुल तय फीस: <b>₹{selectedCase.selling_price || 0}</b></span>
+                <span>जमा फीस: <b style={{ color: '#16a34a' }}>₹{selectedCase.paid_fee || 0}</b></span>
+                <span>बाकी: <b style={{ color: '#dc2626' }}>₹{Math.max(0, Number(selectedCase.selling_price || 0) - Number(selectedCase.paid_fee || 0))}</b></span>
+              </div>
+            )}
+
+            <form onSubmit={updateHearingByMunshiOrAdvocate} style={{ background: '#eff6ff', padding: '12px', borderRadius: '10px', marginBottom: '12px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <b style={{ fontSize: '13px', color: '#1e3a8a' }}>📅 तारीख और केस Position / Purpose अपडेट करें:</b>
+              <div style={{ fontSize: '12px', color: '#334155' }}>पिछली तारीख: <b>{selectedCase.prev_date || '-'}</b> | वर्तमान तारीख: <b>{selectedCase.next_date || '-'}</b></div>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                <div style={{ flex: 1, minWidth: '140px' }}>
+                  <small>अगली तारीख (Next Date):</small>
+                  <input type="date" value={selectedCase.newNextDate ?? selectedCase.next_date ?? ''} onChange={e => setSelectedCase({ ...selectedCase, newNextDate: e.target.value })} style={{ width: '100%', padding: '8px', borderRadius: '8px', border: '1px solid #93c5fd', boxSizing: 'border-box' }} />
+                </div>
+                <div style={{ flex: 1.5, minWidth: '160px' }}>
+                  <small>Position / Purpose (जैसे: Evidence, Reply, Argument):</small>
+                  <input value={selectedCase.newPurpose ?? selectedCase.case_purpose ?? ''} onChange={e => setSelectedCase({ ...selectedCase, newPurpose: e.target.value })} placeholder="केस की स्थिति लिखें..." style={{ width: '100%', padding: '8px', borderRadius: '8px', border: '1px solid #93c5fd', boxSizing: 'border-box' }} />
+                </div>
+              </div>
+              <button className="primary-btn" style={{ padding: '9px' }}>💾 तारीख और Position सेव करें</button>
+            </form>
+
+            {!isMunshi && (
+              <div style={{ borderTop: '1.5px solid #e2e8f0', paddingTop: '12px' }}>
+                <b style={{ fontSize: '14px', color: '#0f172a', display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}><FileText size={16} /> केस के दस्तावेज़ (120KB HD Scan — 1-by-1 लगाएं):</b>
+                <div style={{ background: '#f8fafc', padding: '10px', borderRadius: '10px', border: '1px solid #cbd5e1', display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '12px' }}>
+                  <input placeholder="दस्तावेज़ का नाम/विवरण (जैसे: विपक्षी जवाब दावा / सबूत)" value={docTitle} onChange={e => setDocTitle(e.target.value)} style={{ padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12px' }} />
+                  <div style={{ display: 'flex', gap: '6px' }}>
+                    <select value={docBy} onChange={e => setDocBy(e.target.value)} style={{ flex: 1, padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12px', fontWeight: 600 }}>
+                      <option value="Self (Advocate)">अपने द्वारा लगाया (Self)</option>
+                      <option value="Opposite Party / Advocate">विपक्षी वकील द्वारा लगाया</option>
+                      <option value="Court Order / Notice">कोर्ट ऑर्डर / नोटिस</option>
+                    </select>
+                    <input type="date" value={docDate} onChange={e => setDocDate(e.target.value)} style={{ flex: 1, padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12px' }} />
+                  </div>
+                  <label style={{ background: '#2563eb', color: '#fff', padding: '10px', borderRadius: '8px', textAlign: 'center', cursor: 'pointer', fontWeight: 700, fontSize: '13px' }}>
+                    <Camera size={16} style={{ display: 'inline', marginRight: '6px' }} />
+                    {uploadingDoc ? '⏳ 120KB में सेव हो रहा है...' : '📸 कैमरा / गैलरी से दस्तावेज़ जोड़ें (120KB)'}
+                    <input type="file" accept="image/*" capture="environment" onChange={handleDocUpload} disabled={uploadingDoc} style={{ display: 'none' }} />
+                  </label>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                  {caseDocs.map(d => (
+                    <div key={d.id} style={{ border: '1px solid #cbd5e1', borderRadius: '10px', overflow: 'hidden', background: '#fff' }}>
+                      <a href={d.image_data} target="_blank" rel="noreferrer">
+                        <img src={d.image_data} alt={d.doc_title} style={{ width: '100%', height: '140px', objectFit: 'cover' }} />
+                      </a>
+                      <div style={{ padding: '7px', fontSize: '11px' }}>
+                        <b style={{ display: 'block', color: '#0f172a' }}>{d.doc_title}</b>
+                        <span style={{ color: d.submitted_by.includes('Opposite') ? '#dc2626' : '#16a34a', fontWeight: 700 }}>{d.submitted_by}</span>
+                        <div style={{ color: '#64748b' }}>तारीख: {d.doc_date || '-'}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                {caseDocs.length === 0 && <div style={{ fontSize: '12px', color: '#64748b', textAlign: 'center', padding: '10px' }}>अभी इस केस में कोई दस्तावेज़ अपलोड नहीं किया गया है।</div>}
+              </div>
+            )}
+          </div>
+        ) : (
+          <>
+            {!isMunshi && (
+              <form onSubmit={addAdvocateCase} style={{ background: '#fff', padding: '14px', borderRadius: '14px', border: '1px solid #cbd5e1', marginBottom: '12px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <b style={{ fontSize: '14px', color: '#1e3a8a' }}>➕ नया केस और मुवक्किल जोड़ें</b>
+                <input placeholder="मुवक्किल / पार्टी का नाम *" value={clientName} onChange={e => setClientName(e.target.value)} required style={{ padding: '9px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <input placeholder="कोर्ट का नाम (जैसे: District Court)" value={courtName} onChange={e => setCourtName(e.target.value)} style={{ flex: 1, padding: '9px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+                  <input placeholder="केस नंबर / धारा" value={caseNo} onChange={e => setCaseNo(e.target.value)} style={{ flex: 1, padding: '9px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+                </div>
+                                <div style={{ display: 'flex', gap: '8px' }}>
+                  <div style={{ flex: 1 }}><small>लगाई तारीख (Date):</small><input type="date" value={prevDate} onChange={e => setPrevDate(e.target.value)} style={{ width: '100%', padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1', boxSizing: 'border-box' }} /></div>
+                  <div style={{ flex: 1 }}><small>अगली तारीख (Next Date):</small><input type="date" value={nextDate} onChange={e => setNextDate(e.target.value)} style={{ width: '100%', padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1', boxSizing: 'border-box' }} /></div>
+                </div>
+                <input placeholder="Position / Purpose (जैसे: Notice, Reply, Evidence, Argument)" value={caseNote} onChange={e => setCaseNote(e.target.value)} style={{ padding: '9px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <input type="number" placeholder="कुल तय फीस (₹)" value={totalCaseFee} onChange={e => setTotalCaseFee(e.target.value)} style={{ flex: 1, padding: '9px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+                  <input type="number" placeholder="अभी मिली फीस (₹)" value={receivedFee} onChange={e => setReceivedFee(e.target.value)} style={{ flex: 1, padding: '9px', borderRadius: '8px', border: '1px solid #cbd5e1' }} />
+                </div>
+                <button className="primary-btn" style={{ padding: '10px' }}>✅ केस फाइल सेव करें</button>
+              </form>
+            )}
+
+            {!isMunshi && (
+              <form onSubmit={createMunshiAccount} style={{ background: '#fff7ed', padding: '12px', borderRadius: '12px', border: '1px solid #fed7aa', marginBottom: '12px' }}>
+                <b style={{ fontSize: '13px', color: '#9a3412', display: 'block', marginBottom: '6px' }}>👤 मुंशी (Clerk) की अलग ID बनाएं (सिर्फ तारीख व Position दिखेगी, फीस व दस्तावेज़ गुप्त रहेंगे):</b>
+                {shop.munshi_email && <div style={{ fontSize: '11px', color: '#166534', marginBottom: '6px' }}>✅ जुड़ा हुआ मुंशी Email: <b>{shop.munshi_email}</b></div>}
+                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                  <input type="email" placeholder="मुंशी Email ID" value={munshiEmail} onChange={e => setMunshiEmail(e.target.value)} style={{ flex: 1, minWidth: '150px', padding: '8px', borderRadius: '8px', border: '1px solid #fdba74', fontSize: '12px' }} />
+                  <input type="text" placeholder="Password (6+ chars)" value={munshiPass} onChange={e => setMunshiPass(e.target.value)} style={{ flex: 1, minWidth: '120px', padding: '8px', borderRadius: '8px', border: '1px solid #fdba74', fontSize: '12px' }} />
+                  <button className="primary-btn" style={{ padding: '8px 12px', fontSize: '12px', background: '#ea580c' }}>Create Munshi ID</button>
+                </div>
+              </form>
+            )}
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <b style={{ fontSize: '14px' }}>⚖️ सभी केस फाइलें ({products.length}) — खोलने के लिए किसी भी केस पर क्लिक करें:</b>
+              {products.map(c => (
+                <div key={c.id} onClick={() => openCaseFile(c)} style={{ background: '#fff', padding: '12px', borderRadius: '12px', border: '1px solid #cbd5e1', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div>
+                    <b style={{ fontSize: '15px', color: '#1e3a8a' }}><FolderOpen size={15} style={{ display: 'inline', marginRight: '5px' }} />{c.product_name}</b>
+                    <div style={{ fontSize: '12px', color: '#475569', marginTop: '2px' }}>{c.court_name || 'Court'} • केस नं: {c.case_number || '-'}</div>
+                    <div style={{ fontSize: '12px', color: '#0f172a', marginTop: '3px' }}>
+                      तारीख: <b>{c.prev_date || '-'}</b> → अगली तारीख: <b style={{ color: '#dc2626' }}>{c.next_date || 'Not Set'}</b> | Position: <b style={{ color: '#2563eb' }}>{c.case_purpose || '-'}</b>
+                    </div>
+                  </div>
+                  {!isMunshi && (
+                    <div style={{ textAlign: 'right' }}>
+                      <b style={{ color: '#16a34a', fontSize: '14px' }}>₹{c.paid_fee || 0}</b>
+                      <div style={{ fontSize: '10px', color: '#64748b' }}>कुल: ₹{c.selling_price || 0}</div>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+    );
+                      }
+  
   if (isProMode) {
     const shareText = encodeURIComponent(`नमस्ते! ${shop.shop_name} से सलाह / अप्वाइंटमेंट के लिए पहले फीस (₹${consultFee || 0}) जमा करें और तुरंत बात करें:\n${catalogUrl}`);
     return (
