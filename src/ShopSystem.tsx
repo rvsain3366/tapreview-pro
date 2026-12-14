@@ -681,17 +681,24 @@ export function ShopkeeperApp({ session, onLogout }: { session: any; onLogout: (
             ))}
           </select>
 
-          {billCart.map(item => (
+                    {billCart.map(item => (
             <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: '1px solid #e2e8f0', fontSize: '13px' }}>
               <div>
                 <b>{item.product_name}</b> <small>({item.item_size || 'PC'})</small>
                 <div style={{ fontSize: '11px', color: '#64748b' }}>₹{item.selling_price} x {item.billQty}</div>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <button onClick={() => setBillCart(billCart.map(i => i.id === item.id ? { ...i, billQty: Math.max(1, i.billQty - 1) } : i))} style={{ padding: '2px 8px', borderRadius: '6px', border: '1px solid #cbd5e1' }}>-</button>
-                <b>{item.billQty}</b>
-                <button onClick={() => setBillCart(billCart.map(i => i.id === item.id ? { ...i, billQty: i.billQty + 1 } : i))} style={{ padding: '2px 8px', borderRadius: '6px', border: '1px solid #cbd5e1' }}>+</button>
-                <b style={{ marginLeft: '6px' }}>₹{item.selling_price * item.billQty}</b>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                <button onClick={() => setBillCart(billCart.map(i => i.id === item.id ? { ...i, billQty: Math.max(0.1, Number((i.billQty - 0.5).toFixed(2))) } : i))} style={{ padding: '2px 7px', borderRadius: '6px', border: '1px solid #cbd5e1' }}>-</button>
+                <input
+                  type="number"
+                  step="any"
+                  min="0.01"
+                  value={item.billQty}
+                  onChange={e => setBillCart(billCart.map(i => i.id === item.id ? { ...i, billQty: Math.max(0, Number(e.target.value)) } : i))}
+                  style={{ width: '48px', padding: '3px', borderRadius: '6px', border: '1px solid #2563eb', textAlign: 'center', fontWeight: 700, fontSize: '12px' }}
+                />
+                <button onClick={() => setBillCart(billCart.map(i => i.id === item.id ? { ...i, billQty: Number((i.billQty + 0.5).toFixed(2)) } : i))} style={{ padding: '2px 7px', borderRadius: '6px', border: '1px solid #cbd5e1' }}>+</button>
+                <b style={{ marginLeft: '4px' }}>₹{Math.round(item.selling_price * item.billQty * 100) / 100}</b>
                 <button onClick={() => setBillCart(billCart.filter(i => i.id !== item.id))} style={{ color: '#dc2626', border: 'none', background: 'none', fontWeight: 700 }}>✕</button>
               </div>
             </div>
