@@ -229,7 +229,8 @@ export function ShopkeeperApp({ session, onLogout }: { session: any; onLogout: (
   const [products, setProducts] = useState<any[]>([]);
   const [purchases, setPurchases] = useState<any[]>([]);
   const [sales, setSales] = useState<any[]>([]);
-  
+    const [loading, setLoading] = useState(true);
+ 
   const [tab, setTab] = useState<'stock' | 'add' | 'bill' | 'sales' | 'ledger' | 'vehicle'>('stock');
   const [saleUnlocked, setSaleUnlocked] = useState(false);
   const [pName, setPName] = useState('');
