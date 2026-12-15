@@ -5,6 +5,7 @@ import { slugify, SHOP_CATEGORIES } from './lib/types';
 import { isConsultCategory } from './Modals';
  import { Camera, Check, Copy, ExternalLink, KeyRound, LogOut, Search, Store, UserPlus, AlertTriangle, TrendingUp, Lock, ShoppingCart, Scale, Calendar, FolderOpen, FileText } from 'lucide-react';
 import VehicleManager from './VehicleManager';
+import AdvocateCitations from './AdvocateCitations';
 
 async function compressTo10KB(file: File): Promise<string> {
   return new Promise((resolve) => {
