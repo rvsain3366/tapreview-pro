@@ -6,6 +6,7 @@ import { isConsultCategory } from './Modals';
  import { Camera, Check, Copy, ExternalLink, KeyRound, LogOut, Search, Store, UserPlus, AlertTriangle, TrendingUp, Lock, ShoppingCart, Scale, Calendar, FolderOpen, FileText } from 'lucide-react';
 import VehicleManager from './VehicleManager';
 import AdvocateCitations from './AdvocateCitations';
+import LegalDraftGenerator from './LegalDraftGenerator';
 
 async function compressTo10KB(file: File): Promise<string> {
   return new Promise((resolve) => {
@@ -792,6 +793,8 @@ export function ShopkeeperApp({ session, onLogout }: { session: any; onLogout: (
             </div>
           </>
         )}
+               <LegalDraftGenerator advocateName={shop?.shop_name} />
+       
       </div>
     );
                       }
