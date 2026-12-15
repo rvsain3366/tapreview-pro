@@ -4,6 +4,7 @@ import { supabase } from './lib/supabase';
 import { slugify, SHOP_CATEGORIES } from './lib/types';
 import { isConsultCategory } from './Modals';
  import { Camera, Check, Copy, ExternalLink, KeyRound, LogOut, Search, Store, UserPlus, AlertTriangle, TrendingUp, Lock, ShoppingCart, Scale, Calendar, FolderOpen, FileText } from 'lucide-react';
+import VehicleManager from './VehicleManager';
 
 async function compressTo10KB(file: File): Promise<string> {
   return new Promise((resolve) => {
@@ -229,10 +230,8 @@ export function ShopkeeperApp({ session, onLogout }: { session: any; onLogout: (
   const [purchases, setPurchases] = useState<any[]>([]);
   const [sales, setSales] = useState<any[]>([]);
   const [tab, setTab] = useState<'stock' | 'add' | 'bill' | 'sales' | 'ledger'>('stock');
-  const [loading, setLoading] = useState(true);
-
+  const [tab, setTab] = useState<'stock' | 'add' | 'bill' | 'sales' | 'ledger' | 'vehicle'>('stock');
   const [saleUnlocked, setSaleUnlocked] = useState(false);
-
   const [pName, setPName] = useState('');
   const [itemSize, setItemSize] = useState('');
   const [imgData, setImgData] = useState('');
@@ -901,7 +900,12 @@ export function ShopkeeperApp({ session, onLogout }: { session: any; onLogout: (
           {saleUnlocked ? '📈 Sale (Open)' : '🔒 गुप्त Sale'}
         </button>
       </div>
+      <button onClick={() => setTab('vehicle')} style={{ width: '100%', marginBottom: '12px', padding: '10px', borderRadius: '10px', border: '1px solid #0284c7', fontWeight: 700, fontSize: '13px', background: tab === 'vehicle' ? '#0284c7' : '#e0f2fe', color: tab === 'vehicle' ? '#fff' : '#0369a1' }}>
+        🚗 वाहन / चालान Pay / सरकारी बीमा / PUC
+      </button>
 
+      {tab === 'vehicle' && <VehicleManager ownerUserId={shop.owner_user_id} />}
+     
       {tab === 'add' && (
         <form onSubmit={saveNewStock} style={{ background: '#fff', padding: '16px', borderRadius: '14px', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '10px' }}>
           <label style={{ background: '#eff6ff', border: '2px dashed #3b82f6', padding: '14px', borderRadius: '12px', textAlign: 'center', cursor: 'pointer', color: '#1d4ed8', fontWeight: 700 }}>
