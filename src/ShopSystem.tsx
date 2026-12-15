@@ -641,7 +641,17 @@ export function ShopkeeperApp({ session, onLogout }: { session: any; onLogout: (
           </div>
           <button onClick={onLogout} style={{ background: '#1e293b', color: '#fff', border: 'none', padding: '8px 10px', borderRadius: '8px' }}><LogOut size={16} /></button>
         </div>
-
+        {!isMunshi && (
+          <details style={{ background: '#f0fdf4', border: '1.5px solid #16a34a', borderRadius: '12px', padding: '10px', marginBottom: '12px' }}>
+            <summary style={{ fontWeight: 800, color: '#166534', cursor: 'pointer', fontSize: '14px' }}>
+              📚 All India Citation & Case Law Search (खोलने के लिए यहाँ क्लिक करें ▾)
+            </summary>
+            <div style={{ marginTop: '10px' }}>
+              <AdvocateCitations ownerUserId={shop.owner_user_id} />
+            </div>
+          </details>
+        )}
+       
         {todayCases.length > 0 && !selectedCase && (
           <div style={{ background: '#fefce8', border: '1.5px solid #facc15', padding: '10px 12px', borderRadius: '12px', marginBottom: '12px' }}>
             <b style={{ fontSize: '13px', color: '#854d0e', display: 'flex', alignItems: 'center', gap: '5px' }}><Calendar size={15} /> आज की कोर्ट तारीख ({todayCases.length} केस):</b>
