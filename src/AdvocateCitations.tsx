@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Search, BookOpen, Copy, Check } from 'lucide-react';
+import { Search, BookOpen, Copy, Check, Mic, ExternalLink } from 'lucide-react';
 
 interface LawItem {
   cat: string;
@@ -58,12 +58,13 @@ export default function AdvocateCitations() {
   const [query, setQuery] = useState('');
   const [selectedCat, setSelectedCat] = useState('ALL');
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
+  const [listening, setListening] = useState(false);
 
   const categories = ['ALL', 'BNS / IPC', 'BNSS / CrPC', 'BSA / Evidence', 'Special Acts', 'SC Judgments'];
 
   const filtered = ALL_LAWS.filter((item) => {
     const matchCat = selectedCat === 'ALL' || item.cat === selectedCat;
-    const q = query.toLowerCase().trim();
+    const q = (query || '').toLowerCase().trim();
     const matchQuery =
       !q ||
       item.section.toLowerCase().includes(q) ||
@@ -73,11 +74,42 @@ export default function AdvocateCitations() {
     return matchCat && matchQuery;
   });
 
+        const handleVoiceSearch = () => {
+    const SpeechRecognition =
+      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      alert('बोलकर सर्च करने के लिए कृपया Google Chrome का उपयोग करें।');
+      return;
+    }
+    const recognition = new SpeechRecognition();
+    recognition.lang = 'en-IN';
+    recognition.interimResults = false;
+    setListening(true);
+    recognition.start();
+
+    recognition.onresult = (event: any) => {
+      const spoken = event.results[0][0].transcript;
+      setQuery(spoken);
+      setListening(false);
+    };
+    recognition.onerror = () => setListening(false);
+    recognition.onend = () => setListening(false);
+  };
+
   const handleCopy = (item: LawItem, idx: number) => {
     const text = `${item.cat} | ${item.section} - ${item.title}\nविवरण: ${item.summary}\nसजा/प्रावधान: ${item.punishment}`;
     navigator.clipboard.writeText(text);
     setCopiedIdx(idx);
-        setTimeout(() => setCopiedIdx(null), 1500);
+    setTimeout(() => setCopiedIdx(null), 1500);
+  };
+
+  const searchExternal = (site: 'kanoon' | 'escr') => {
+    const q = encodeURIComponent(query.trim() || 'Section 138 NI Act Supreme Court');
+    if (site === 'kanoon') {
+      window.open('https://indiankanoon.org' + q, '_blank');
+    } else {
+      window.open('https://google.com' + q + '+site:sci.gov.in', '_blank');
+    }
   };
 
   return (
@@ -96,7 +128,8 @@ export default function AdvocateCitations() {
           textAlign: 'left',
           color: '#065f46',
           fontWeight: 700,
-          fontSize: '13px',
+          fontSize: '13.5px',
+          cursor: 'pointer',
         }}
       >
         <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -107,77 +140,171 @@ export default function AdvocateCitations() {
 
       {open && (
         <div style={{ marginTop: '10px' }}>
-          <div style={{ position: 'relative', marginBottom: '8px' }}>
-            <Search size={15} style={{ position: 'absolute', left: '10px', top: '10px', color: '#64748b' }} />
-            <input
-              type="text"
-              placeholder="धारा या नाम लिखें (जैसे: 302, 420, 138, 498A, Bail, 65B)..."
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
+          <div style={{ display: 'flex', gap: '6px', marginBottom: '8px' }}>
+            <div style={{ position: 'relative', flex: 1 }}>
+              <Search size={15} style={{ position: 'absolute', left: '10px', top: '11px', color: '#64748b' }} />
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="धारा या नाम लिखें (जैसे 103, 420, 138, 498A, Bail)..."
+                style={{
+                  width: '100%',
+                  padding: '9px 10px 9px 32px',
+                  borderRadius: '8px',
+                  border: '1px solid #94a3b8',
+                  fontSize: '13px',
+                  boxSizing: 'border-box',
+                }}
+              />
+            </div>
+            <button
+              type="button"
+              onClick={handleVoiceSearch}
               style={{
-                width: '100%',
-                padding: '8px 10px 8px 32px',
+                background: listening ? '#dc2626' : '#065f46',
+                color: '#fff',
+                border: 'none',
                 borderRadius: '8px',
-                border: '1px solid #94a3b8',
-                fontSize: '13px',
+                padding: '0 12px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '4px',
+                fontSize: '12px',
+                fontWeight: 700,
+                cursor: 'pointer',
               }}
-            />
+            >
+              <Mic size={15} />
+              {listening ? '...' : 'बोलें'}
+            </button>
           </div>
 
-          <div style={{ display: 'flex', gap: '5px', overflowX: 'auto', paddingBottom: '6px', marginBottom: '8px' }}>
+          <div style={{ display: 'flex', gap: '6px', overflowX: 'auto', paddingBottom: '6px', marginBottom: '8px' }}>
             {categories.map((cat) => (
               <button
                 key={cat}
                 type="button"
                 onClick={() => setSelectedCat(cat)}
                 style={{
-                  padding: '4px 8px',
-                  borderRadius: '6px',
-                  fontSize: '11px',
+                  padding: '5px 10px',
+                  borderRadius: '16px',
+                  border: 'none',
+                  background: selectedCat === cat ? '#065f46' : '#f1f5f9',
+                  color: selectedCat === cat ? '#fff' : '#334155',
+                  fontSize: '11.5px',
                   fontWeight: 700,
                   whiteSpace: 'nowrap',
-                  border: selectedCat === cat ? '1px solid #1e3a8a' : '1px solid #cbd5e1',
-                  background: selectedCat === cat ? '#1e3a8a' : '#f1f5f9',
-                  color: selectedCat === cat ? '#ffffff' : '#334155',
+                  cursor: 'pointer',
                 }}
               >
-                {cat === 'ALL' ? `सभी (${ALL_LAWS.length})` : cat}
+                {cat}
               </button>
             ))}
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '350px', overflowY: 'auto' }}>
-                     {filtered.length === 0 ? (
-           <div style={{ fontSize: '12px', color: '#334155', textAlign: 'center', padding: '12px', background: '#f8fafc', borderRadius: '8px' }}>
-             <div style={{ marginBottom: '8px' }}>ऑफ़लाइन लिस्ट में यह धारा नहीं है। नीचे क्लिक करके सभी कोर्ट की Citations देखें:</div>
-             <button
-               type="button"
-               onClick={() => window.open('https://indiankanoon.org' + encodeURIComponent(query), '_blank')}
-               style={{ background: '#1e3a8a', color: '#fff', border: 'none', padding: '8px 12px', borderRadius: '8px', fontSize: '12px', fontWeight: 700 }}
-             >
-               🔍 "{query}" की SC/HC Citations खोलें
-             </button>
-           </div>
-         ) : (
+          <div style={{ display: 'flex', gap: '6px', marginBottom: '10px' }}>
+            <button
+              type="button"
+              onClick={() => searchExternal('kanoon')}
+              style={{
+                flex: 1,
+                padding: '7px',
+                borderRadius: '8px',
+                border: '1px solid #1e3a8a',
+                background: '#eff6ff',
+                color: '#1e3a8a',
+                fontSize: '11.5px',
+                fontWeight: 700,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '4px',
+                cursor: 'pointer',
+              }}
+            >
+              🔍 Indian Kanoon <ExternalLink size={12} />
+            </button>
+            <button
+              type="button"
+              onClick={() => searchExternal('escr')}
+              style={{
+                flex: 1,
+                padding: '7px',
+                borderRadius: '8px',
+                border: '1px solid #065f46',
+                background: '#ecfdf5',
+                color: '#065f46',
+                fontSize: '11.5px',
+                fontWeight: 700,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '4px',
+                cursor: 'pointer',
+              }}
+            >
+              🏛️ Supreme Court e-SCR <ExternalLink size={12} />
+            </button>
+          </div>
 
+          <div style={{ maxHeight: '280px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            {filtered.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '14px', color: '#64748b', fontSize: '12.5px' }}>
+                कोई स्थानीय धारा नहीं मिली। ऊपर Indian Kanoon बटन दबाकर लाइव जजमेंट खोजें।
+              </div>
+            ) : (
               filtered.map((item, idx) => (
-                <div key={idx} style={{ background: '#f8fafc', padding: '10px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
-                    <span style={{ fontSize: '11px', fontWeight: 700, background: '#dbeafe', color: '#1e40af', padding: '2px 6px', borderRadius: '4px' }}>
-                      {item.cat}
-                    </span>
+                <div
+                  key={idx}
+                  style={{
+                    background: '#f8fafc',
+                    padding: '10px',
+                    borderRadius: '10px',
+                    border: '1px solid #e2e8f0',
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '6px' }}>
+                    <div>
+                      <span
+                        style={{
+                          fontSize: '10px',
+                          background: '#dcfce7',
+                          color: '#166534',
+                          padding: '2px 6px',
+                          borderRadius: '6px',
+                          fontWeight: 700,
+                        }}
+                      >
+                        {item.cat}
+                      </span>
+                      <div style={{ fontWeight: 700, fontSize: '13px', color: '#0f172a', marginTop: '3px' }}>
+                        {item.section} — {item.title}
+                      </div>
+                    </div>
                     <button
                       type="button"
                       onClick={() => handleCopy(item, idx)}
-                      style={{ background: 'none', border: 'none', color: '#2563eb', fontSize: '11px', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '3px' }}
+                      style={{
+                        background: '#fff',
+                        border: '1px solid #cbd5e1',
+                        borderRadius: '6px',
+                        padding: '4px 7px',
+                        fontSize: '11px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '3px',
+                        cursor: 'pointer',
+                      }}
                     >
-                      {copiedIdx === idx ? <Check size={13} /> : <Copy size={13} />}
-                      {copiedIdx === idx ? 'कॉपी हो गया' : 'Copy'}
+                      {copiedIdx === idx ? <Check size={12} color="#16a34a" /> : <Copy size={12} />}
+                      {copiedIdx === idx ? 'Copied' : 'Copy'}
                     </button>
                   </div>
-                  <div style={{ fontWeight: 700, fontSize: '13px', color: '#0f172a' }}>{item.section} — {item.title}</div>
-                  <div style={{ fontSize: '12px', color: '#334155', marginTop: '3px' }}>{item.summary}</div>
-                  <div style={{ fontSize: '11px', color: '#b91c1c', fontWeight: 600, marginTop: '4px' }}>⚖️ {item.punishment}</div>
+                  <div style={{ fontSize: '12px', color: '#334155', marginTop: '4px' }}>{item.summary}</div>
+                  <div style={{ fontSize: '11.5px', color: '#b91c1c', fontWeight: 600, marginTop: '3px' }}>
+                    प्रावधान / सजा: {item.punishment}
+                  </div>
                 </div>
               ))
             )}
@@ -186,4 +313,5 @@ export default function AdvocateCitations() {
       )}
     </div>
   );
-}
+  }
+  
