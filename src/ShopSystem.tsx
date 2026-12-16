@@ -848,8 +848,9 @@ export function ShopkeeperApp({ session, onLogout }: { session: any; onLogout: (
           >
             🚗 वाहन / चालान Pay / सरकारी बीमा / PUC {tab === 'vehicle' ? '▲ बंद करें' : '▼ खोलें'}
           </button>
-          {tab === 'vehicle' && <VehicleManager {...({ ownerUserId: shop.owner_user_id } as any)} />}
+          {tab === 'vehicle' && <VehicleManager />}
          
+        
         </div>
          
        
