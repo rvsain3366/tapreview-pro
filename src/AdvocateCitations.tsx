@@ -471,8 +471,13 @@ export default function AdvocateCitations() {
                   >
                     <Scale size={12} style={{ display: 'inline', marginRight: '4px' }} />
                     {item.citation}
-                  </div>
+                                    </div>
                 </div>
               ))
             )}
-            
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
