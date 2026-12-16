@@ -473,11 +473,18 @@ export default function AdvocateCitations() {
                       fontWeight: 600,
                       cursor: 'pointer',
                     }}
-                  >
-                    <Scale size={12} style={{ display: 'inline', marginRight: '4px' }} />
-                    {item.citation}
-                    <div style={{ marginTop: '4px', color: '#1d4ed8', fontWeight: 700, textDecoration: 'underline' }}>
+                                      <div style={{ marginTop: '4px', color: '#1d4ed8', fontWeight: 700, textDecoration: 'underline' }}>
                       📖 पूरा जजमेंट खोलें और पढ़ें ↗
                     </div>
                   </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
                   
