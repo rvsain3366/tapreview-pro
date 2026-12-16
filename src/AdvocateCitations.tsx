@@ -147,11 +147,19 @@ export default function AdvocateCitations() {
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '350px', overflowY: 'auto' }}>
-            {filtered.length === 0 ? (
-              <div style={{ fontSize: '12px', color: '#64748b', textAlign: 'center', padding: '12px' }}>
-                कोई धारा नहीं मिली। कृपया दूसरा नंबर (जैसे 302, 420, 138, 482) लिखकर खोजें।
-              </div>
-            ) : (
+                     {filtered.length === 0 ? (
+           <div style={{ fontSize: '12px', color: '#334155', textAlign: 'center', padding: '12px', background: '#f8fafc', borderRadius: '8px' }}>
+             <div style={{ marginBottom: '8px' }}>ऑफ़लाइन लिस्ट में यह धारा नहीं है। नीचे क्लिक करके सभी कोर्ट की Citations देखें:</div>
+             <button
+               type="button"
+               onClick={() => window.open('https://indiankanoon.org' + encodeURIComponent(query), '_blank')}
+               style={{ background: '#1e3a8a', color: '#fff', border: 'none', padding: '8px 12px', borderRadius: '8px', fontSize: '12px', fontWeight: 700 }}
+             >
+               🔍 "{query}" की SC/HC Citations खोलें
+             </button>
+           </div>
+         ) : (
+
               filtered.map((item, idx) => (
                 <div key={idx} style={{ background: '#f8fafc', padding: '10px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
