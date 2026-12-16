@@ -457,7 +457,7 @@ export default function AdvocateCitations() {
                   <div style={{ fontSize: '11.5px', color: '#b91c1c', fontWeight: 700, marginTop: '3px' }}>
                     प्रावधान / सजा: {item.punishment}
                   </div>
-                                    <div
+                                                      <div
                     onClick={() => {
                       const caseTitle = item.citation.split('—')[0].replace('SC Citation:', '').trim();
                       window.open('https://indiankanoon.org' + '/search/?formInput=' + encodeURIComponent(caseTitle), '_blank');
@@ -473,7 +473,10 @@ export default function AdvocateCitations() {
                       fontWeight: 600,
                       cursor: 'pointer',
                     }}
-                                      <div style={{ marginTop: '4px', color: '#1d4ed8', fontWeight: 700, textDecoration: 'underline' }}>
+                  >
+                    <Scale size={12} style={{ display: 'inline', marginRight: '4px' }} />
+                    {item.citation}
+                    <div style={{ marginTop: '4px', color: '#1d4ed8', fontWeight: 700, textDecoration: 'underline' }}>
                       📖 पूरा जजमेंट खोलें और पढ़ें ↗
                     </div>
                   </div>
