@@ -7,6 +7,7 @@ import { isConsultCategory } from './Modals';
 import VehicleManager from './VehicleManager';
 import AdvocateCitations from './AdvocateCitations';
 import LegalDraftGenerator from './LegalDraftGenerator';
+import IndiaPostTracker from './IndiaPostTracker';
 
 async function compressTo10KB(file: File): Promise<string> {
   return new Promise((resolve) => {
@@ -847,7 +848,8 @@ export function ShopkeeperApp({ session, onLogout }: { session: any; onLogout: (
           >
             🚗 वाहन / चालान Pay / सरकारी बीमा / PUC {tab === 'vehicle' ? '▲ बंद करें' : '▼ खोलें'}
           </button>
-          {tab === 'vehicle' && <VehicleManager ownerUserId={shop.owner_user_id} />}
+          {tab === 'vehicle' && <VehicleManager {...({ ownerUserId: shop.owner_user_id } as any)} />}
+         
         </div>
          
        
