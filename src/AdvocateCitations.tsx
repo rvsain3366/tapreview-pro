@@ -1,168 +1,181 @@
-import { useEffect, useState } from 'react';
-import { supabase } from './lib/supabase';
-import { BookOpen, Search, ExternalLink, BookmarkPlus, Trash2, Scale } from 'lucide-react';
+import React, { useState } from 'react';
+import { Search, BookOpen, Copy, Check } from 'lucide-react';
 
-export default function AdvocateCitations({ ownerUserId }: { ownerUserId: string }) {
+interface LawItem {
+  cat: string;
+  section: string;
+  title: string;
+  summary: string;
+  punishment: string;
+}
+
+const ALL_LAWS: LawItem[] = [
+  { cat: 'BNS / IPC', section: 'BNS 103 (Old IPC 302)', title: 'हत्या की सजा (Murder)', summary: 'जानबूझकर किसी की हत्या करना।', punishment: 'मृत्युदंड या आजीवन कारावास + जुर्माना (गैर-जमानती)' },
+  { cat: 'BNS / IPC', section: 'BNS 105 (Old IPC 304)', title: 'गैर-इरादतन हत्या (Culpable Homicide)', summary: 'बिना पूर्व इरादे के ऐसा कार्य जिससे मृत्यु हो जाए।', punishment: 'आजीवन कारावास या 10 वर्ष तक कैद' },
+  { cat: 'BNS / IPC', section: 'BNS 109 (Old IPC 307)', title: 'हत्या का प्रयास (Attempt to Murder)', summary: 'जान से मारने की नीयत से हमला करना।', punishment: '10 वर्ष से आजीवन कारावास तक' },
+  { cat: 'BNS / IPC', section: 'BNS 115 (Old IPC 323)', title: 'स्वेच्छा से चोट पहुंचाना (Simple Hurt)', summary: 'मारपीट या साधारण चोट पहुंचाना।', punishment: '1 वर्ष तक कैद या ₹10,000 जुर्माना (जमानती)' },
+  { cat: 'BNS / IPC', section: 'BNS 117 (Old IPC 325)', title: 'गंभीर चोट पहुंचाना (Grievous Hurt)', summary: 'हड्डी तोड़ना या गंभीर शारीरिक नुकसान पहुंचाना।', punishment: '7 वर्ष तक कैद + जुर्माना' },
+  { cat: 'BNS / IPC', section: 'BNS 118 (Old IPC 324/326)', title: 'खतरनाक हथियार से चोट', summary: 'धारदार या खतरनाक हथियार से चोट पहुंचाना।', punishment: '3 वर्ष से आजीवन कारावास तक' },
+  { cat: 'BNS / IPC', section: 'BNS 64 (Old IPC 376)', title: 'दुष्कर्म (Rape)', summary: 'सहमति के बिना या नाबालिग के साथ यौन अपराध।', punishment: 'न्यूनतम 10 वर्ष से आजीवन कारावास / मृत्युदंड' },
+  { cat: 'BNS / IPC', section: 'BNS 74 (Old IPC 354)', title: 'महिला की लज्जा भंग (Assault on Woman)', summary: 'महिला के साथ छेड़छाड़ या अभद्र व्यवहार।', punishment: '1 से 5 वर्ष तक कैद + जुर्माना' },
+  { cat: 'BNS / IPC', section: 'BNS 85 (Old IPC 498A)', title: 'दहेज व क्रूरता (Cruelty by Husband)', summary: 'विवाहिता के साथ पति या ससुराल वालों द्वारा प्रताड़ना।', punishment: '3 वर्ष तक कैद + जुर्माना' },
+  { cat: 'BNS / IPC', section: 'BNS 80 (Old IPC 304B)', title: 'दहेज मृत्यु (Dowry Death)', summary: 'विवाह के 7 वर्ष के भीतर दहेज प्रताड़ना से मृत्यु।', punishment: 'न्यूनतम 7 वर्ष से आजीवन कारावास' },
+  { cat: 'BNS / IPC', section: 'BNS 303 (Old IPC 379)', title: 'चोरी (Theft)', summary: 'बिना सहमति किसी की चल संपत्ति ले जाना।', punishment: '3 वर्ष तक कैद या जुर्माना' },
+  { cat: 'BNS / IPC', section: 'BNS 309 / 310 (Old IPC 392/395)', title: 'लूट और डकैती (Robbery & Dacoity)', summary: 'बलपूर्वक या हथियार के दम पर लूटपाट (5 या अधिक व्यक्ति = डकैती)।', punishment: '10 वर्ष से आजीवन कारावास तक' },
+  { cat: 'BNS / IPC', section: 'BNS 316 (Old IPC 406)', title: 'आपराधिक विश्वासघात (Criminal Breach of Trust)', summary: 'अमानत में खयानत करना।', punishment: '5 वर्ष तक कैद या जुर्माना' },
+  { cat: 'BNS / IPC', section: 'BNS 318 (Old IPC 420)', title: 'धोखाधड़ी (Cheating)', summary: 'बेईमानी से संपत्ति या पैसे की ठगी करना।', punishment: '7 वर्ष तक कैद + जुर्माना' },
+  { cat: 'BNS / IPC', section: 'BNS 336 / 338 (Old IPC 465/467)', title: 'जालसाजी (Forgery)', summary: 'फर्जी दस्तावेज या वसीयत/रजिस्ट्री तैयार करना।', punishment: '2 वर्ष से आजीवन कारावास तक' },
+  { cat: 'BNS / IPC', section: 'BNS 351 (Old IPC 506)', title: 'आपराधिक धमकी (Criminal Intimidation)', summary: 'जान से मारने या नुकसान पहुंचाने की धमकी।', punishment: '2 से 7 वर्ष तक कैद' },
+  { cat: 'BNS / IPC', section: 'BNS 356 (Old IPC 499/500)', title: 'मानहानि (Defamation)', summary: 'किसी की प्रतिष्ठा को नुकसान पहुंचाना।', punishment: '2 वर्ष तक कैद या जुर्माना या सामुदायिक सेवा' },
+  { cat: 'BNS / IPC', section: 'BNS 281 / 106 (Old IPC 279/304A)', title: 'लापरवाही से वाहन चलाना व दुर्घटना', summary: 'तेज व लापरवाही से ड्राइविंग और सड़क हादसे में मृत्यु।', punishment: '6 माह से 5 वर्ष तक कैद + जुर्माना' },
+  { cat: 'BNSS / CrPC', section: 'BNSS 173 (Old CrPC 154)', title: 'FIR दर्ज करना', summary: 'संज्ञेय अपराध की सूचना पर पुलिस द्वारा जीरो या नियमित FIR दर्ज करना।', punishment: 'अनिवार्य पुलिस प्रक्रिया' },
+  { cat: 'BNSS / CrPC', section: 'BNSS 175(3) (Old CrPC 156(3))', title: 'मजिस्ट्रेट द्वारा FIR का आदेश', summary: 'पुलिस द्वारा FIR न लिखने पर सीधे मजिस्ट्रेट कोर्ट से जांच का आदेश।', punishment: 'न्यायिक आदेश' },
+  { cat: 'BNSS / CrPC', section: 'BNSS 35 (Old CrPC 41A)', title: 'गिरफ्तारी से पूर्व पुलिस नोटिस', summary: '7 वर्ष तक की सजा वाले मामलों में पुलिस द्वारा पूछताछ हेतु नोटिस देना अनिवार्य।', punishment: 'गिरफ्तारी से बचाव का आधार' },
+  { cat: 'BNSS / CrPC', section: 'BNSS 478 (Old CrPC 436)', title: 'जमानती अपराध में जमानत', summary: 'Bailable Offence में थाने या कोर्ट से अधिकार स्वरूप जमानत।', punishment: 'जमानत का अधिकार' },
+  { cat: 'BNSS / CrPC', section: 'BNSS 480 (Old CrPC 437)', title: 'नियमित जमानत (Regular Bail)', summary: 'मजिस्ट्रेट कोर्ट से गैर-जमानती अपराध में जमानत आवेदन।', punishment: 'न्यायालय के विवेक पर' },
+  { cat: 'BNSS / CrPC', section: 'BNSS 482 (Old CrPC 438)', title: 'अग्रिम जमानत (Anticipatory Bail)', summary: 'गिरफ्तारी से पहले सेशन कोर्ट या हाईकोर्ट से जमानत।', punishment: 'गिरफ्तारी से संरक्षण' },
+  { cat: 'BNSS / CrPC', section: 'BNSS 483 (Old CrPC 439)', title: 'सेशन / हाईकोर्ट से जमानत', summary: 'गंभीर मामलों में सत्र न्यायालय या उच्च न्यायालय से नियमित जमानत।', punishment: 'उच्च न्यायालय की शक्ति' },
+  { cat: 'BNSS / CrPC', section: 'BNSS 187 (Old CrPC 167)', title: 'रिमांड और डिफॉल्ट जमानत', summary: '60 या 90 दिन में चालान (Chargesheet) पेश न होने पर अनिवार्य जमानत।', punishment: 'Default Bail का अधिकार' },
+  { cat: 'BNSS / CrPC', section: 'BNSS 144 (Old CrPC 125)', title: 'भरण-पोषण (Maintenance)', summary: 'पत्नी, संतान और वृद्ध माता-पिता के गुजारा भत्ते का दावा।', punishment: 'मासिक भत्ता आदेश' },
+  { cat: 'BNSS / CrPC', section: 'BNSS 528 (Old CrPC 482)', title: 'हाईकोर्ट द्वारा FIR रद्द करना (Quashing)', summary: 'झूठी FIR या समझौते के आधार पर हाईकोर्ट से कार्यवाही रद्द कराना।', punishment: 'हाईकोर्ट की अंतर्निहित शक्ति' },
+  { cat: 'BSA / Evidence', section: 'BSA 63 (Old Evidence 65B)', title: 'इलेक्ट्रॉनिक साक्ष्य सर्टिफिकेट', summary: 'मोबाइल, CCTV, WhatsApp चैट, कॉल रिकॉर्डिंग कोर्ट में पेश करने का प्रमाण-पत्र।', punishment: 'डिजिटल सबूत की वैधता' },
+  { cat: 'BSA / Evidence', section: 'BSA 23 (Old Evidence 25/26)', title: 'पुलिस के सामने बयान अमान्य', summary: 'पुलिस कस्टडी में दिया गया इकबालिया बयान आरोपी के खिलाफ सबूत नहीं माना जाएगा।', punishment: 'आरोपी का संरक्षण' },
+  { cat: 'Special Acts', section: 'Section 138 NI Act', title: 'चेक बाउंस (Cheque Bounce)', summary: 'बाउंस होने के 30 दिन में लीगल नोटिस और 15 दिन में भुगतान न होने पर 30 दिन में केस।', punishment: '2 वर्ष तक कैद या दोगुना जुर्माना' },
+  { cat: 'Special Acts', section: 'Section 13 HMA (Hindu Marriage Act)', title: 'तलाक (Divorce)', summary: 'क्रूरता, परित्याग या अन्य आधारों पर विवाह विच्छेद की याचिका।', punishment: 'सिविल डिक्री' },
+  { cat: 'Special Acts', section: 'Section 13B HMA', title: 'आपसी सहमति से तलाक (Mutual Divorce)', summary: 'पति-पत्नी की आपसी सहमति से विवाह विच्छेद।', punishment: '6 माह की अवधि (माफ भी हो सकती है)' },
+  { cat: 'Special Acts', section: 'Section 12 DV Act', title: 'घरेलू हिंसा से संरक्षण', summary: 'महिला के लिए निवास, भरण-पोषण व सुरक्षा आदेश।', punishment: 'मजिस्ट्रेट संरक्षण आदेश' },
+  { cat: 'Special Acts', section: 'Section 166 MV Act', title: 'वाहन दुर्घटना मुआवजा (MACT Claim)', summary: 'सड़क दुर्घटना में घायल या मृतक के परिजनों द्वारा मुआवजा दावा।', punishment: 'बीमा कंपनी / मालिक से मुआवजा' },
+  { cat: 'Special Acts', section: 'Section 20 / 21 NDPS Act', title: 'नशीले पदार्थ (NDPS)', summary: 'गांजा, अफीम, हेरोइन आदि रखने या तस्करी का अपराध।', punishment: '1 से 20 वर्ष तक कठोर कारावास' },
+  { cat: 'Special Acts', section: 'Section 4 / 6 / 8 POCSO Act', title: 'बच्चों के विरुद्ध यौन अपराध', summary: '18 वर्ष से कम आयु के बालक/बालिका से यौन उत्पीड़न।', punishment: '3 वर्ष से आजीवन कारावास / मृत्युदंड' },
+  { cat: 'SC Judgments', section: 'Arnesh Kumar vs State of Bihar (2014)', title: '7 साल तक की सजा में सीधी गिरफ्तारी नहीं', summary: '7 वर्ष से कम सजा वाले अपराधों में पुलिस बिना कारण और नोटिस (41A CrPC / 35 BNSS) के गिरफ्तार नहीं कर सकती।', punishment: 'सुप्रीम कोर्ट बाध्यकारी आदेश' },
+  { cat: 'SC Judgments', section: 'Lalita Kumari vs Govt. of UP (2014)', title: 'संज्ञेय अपराध में FIR अनिवार्य', summary: 'Cognizable Offence की सूचना मिलने पर पुलिस FIR दर्ज करने के लिए बाध्य है।', punishment: 'संवैधानिक पीठ का फैसला' },
+  { cat: 'SC Judgments', section: 'Satender Kumar Antil vs CBI (2022)', title: 'जमानत नियम है, जेल अपवाद (Bail is Rule)', summary: 'बिना गिरफ्तारी के चार्जशीट दाखिल होने पर कोर्ट में पेश होने पर जमानत दी जानी चाहिए।', punishment: 'सुप्रीम कोर्ट गाइडलाइन' },
+  { cat: 'SC Judgments', section: 'Rajnesh vs Neha (2020)', title: 'भरण-पोषण में आय-व्यय शपथ-पत्र', summary: 'Maintenance के हर केस में पति और पत्नी दोनों को Assets & Liabilities Affidavit देना अनिवार्य है।', punishment: 'सुप्रीम कोर्ट निर्देश' }
+];
+
+export default function AdvocateCitations() {
+  const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [courtFilter, setCourtFilter] = useState('Supreme Court & All High Courts');
-  const [savedList, setSavedList] = useState<any[]>([]);
+  const [selectedCat, setSelectedCat] = useState('ALL');
+  const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
 
-  // पसंदीदा Citation सेव करने के लिए स्टेट
-  const [cTitle, setCTitle] = useState('');
-  const [cCourt, setCCourt] = useState('Supreme Court of India');
-  const [cSection, setCSection] = useState('');
-  const [cUrl, setCUrl] = useState('');
-  const [cNotes, setCNotes] = useState('');
-  const [saving, setSaving] = useState(false);
+  const categories = ['ALL', 'BNS / IPC', 'BNSS / CrPC', 'BSA / Evidence', 'Special Acts', 'SC Judgments'];
 
-  useEffect(() => {
-    loadSaved();
-  }, [ownerUserId]);
+  const filtered = ALL_LAWS.filter((item) => {
+    const matchCat = selectedCat === 'ALL' || item.cat === selectedCat;
+    const q = query.toLowerCase().trim();
+    const matchQuery =
+      !q ||
+      item.section.toLowerCase().includes(q) ||
+      item.title.toLowerCase().includes(q) ||
+      item.summary.toLowerCase().includes(q) ||
+      item.cat.toLowerCase().includes(q);
+    return matchCat && matchQuery;
+  });
 
-  async function loadSaved() {
-    if (!supabase || !ownerUserId) return;
-    const { data } = await supabase
-      .from('advocate_saved_citations')
-      .select('*')
-      .eq('shop_owner_id', ownerUserId)
-      .order('created_at', { ascending: false });
-    setSavedList(data || []);
-  }
-
-  function searchAllIndia(portal: 'kanoon' | 'escr' | 'google') {
-    if (!query.trim()) {
-      alert('कृपया कोई धारा, केस का नाम या विषय लिखें (जैसे: 138 NI Act, 498A Bail, BNS 103)');
-      return;
-    }
-    const courtPrefix = courtFilter === 'Supreme Court & All High Courts' ? '' : `${courtFilter} `;
-    const fullQ = encodeURIComponent(`${courtPrefix}${query.trim()}`);
-    if (portal === 'kanoon') {
-      window.open(`https://indiankanoon.org{fullQ}`, '_blank');
-    } else if (portal === 'escr') {
-      window.open(`https://ecourts.gov.in`, '_blank');
-    } else {
-      window.open(`https://google.com{fullQ}+judgment+citation`, '_blank');
-    }
-  }
-
-  async function saveCitation(e: any) {
-    e.preventDefault();
-    if (!cTitle.trim() || !supabase) return;
-    setSaving(true);
-    await supabase.from('advocate_saved_citations').insert({
-      shop_owner_id: ownerUserId,
-      citation_title: cTitle.trim(),
-      court_name: cCourt,
-      section_topic: cSection.trim(),
-      judgment_url: cUrl.trim(),
-      key_notes: cNotes.trim(),
-    });
-    setCTitle('');
-    setCSection('');
-    setCUrl('');
-    setCNotes('');
-    setSaving(false);
-    alert('✅ Citation आपकी लाइब्रेरी में सेव हो गया!');
-    loadSaved();
-  }
-
-  async function deleteCitation(id: string) {
-    if (!confirm('क्या आप इस Citation को हटाना चाहते हैं?')) return;
-    await supabase!.from('advocate_saved_citations').delete().eq('id', id);
-    loadSaved();
-  }
+  const handleCopy = (item: LawItem, idx: number) => {
+    const text = `${item.cat} | ${item.section} - ${item.title}\nविवरण: ${item.summary}\nसजा/प्रावधान: ${item.punishment}`;
+    navigator.clipboard.writeText(text);
+    setCopiedIdx(idx);
+        setTimeout(() => setCopiedIdx(null), 1500);
+  };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-      {/* All India Citation Search Box */}
-      <div style={{ background: '#0f172a', color: '#fff', padding: '14px', borderRadius: '14px' }}>
-        <b style={{ fontSize: '15px', display: 'flex', alignItems: 'center', gap: '6px', color: '#fde047', marginBottom: '8px' }}>
-          <BookOpen size={18} /> All India Citation & Case Law Finder
-        </b>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          <select
-            value={courtFilter}
-            onChange={(e) => setCourtFilter(e.target.value)}
-            style={{ padding: '9px', borderRadius: '8px', border: '1px solid #334155', background: '#1e293b', color: '#fff', fontSize: '12px', fontWeight: 700 }}
-          >
-            <option value="Supreme Court & All High Courts">🇮🇳 सुप्रीम कोर्ट व सभी हाई कोर्ट (All India)</option>
-            <option value="Supreme Court of India">⚖️ Supreme Court of India</option>
-            <option value="Punjab and Haryana High Court">🏛️ Punjab & Haryana High Court</option>
-            <option value="Delhi High Court">🏛️ Delhi High Court</option>
-            <option value="Allahabad High Court">🏛️ Allahabad High Court</option>
-            <option value="Rajasthan High Court">🏛️ Rajasthan High Court</option>
-          </select>
+    <div style={{ background: '#ffffff', padding: '12px', borderRadius: '14px', border: '1px solid #cbd5e1', marginBottom: '12px' }}>
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        style={{
+          width: '100%',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          background: 'none',
+          border: 'none',
+          padding: 0,
+          textAlign: 'left',
+          color: '#065f46',
+          fontWeight: 700,
+          fontSize: '13px',
+        }}
+      >
+        <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <BookOpen size={16} />
+          {open ? '▼' : '▶'} All India Law Finder & लाइब्रेरी (BNS, IPC, CrPC, Acts & SC)
+        </span>
+      </button>
 
-          <div style={{ position: 'relative' }}>
-            <Search size={16} style={{ position: 'absolute', left: '10px', top: '11px', color: '#94a3b8' }} />
+      {open && (
+        <div style={{ marginTop: '10px' }}>
+          <div style={{ position: 'relative', marginBottom: '8px' }}>
+            <Search size={15} style={{ position: 'absolute', left: '10px', top: '10px', color: '#64748b' }} />
             <input
-              placeholder="धारा या विषय लिखें (उदा. 138 NI Act, 498A Bail, BNS 103, Land)..."
+              type="text"
+              placeholder="धारा या नाम लिखें (जैसे: 302, 420, 138, 498A, Bail, 65B)..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              style={{ width: '100%', padding: '9px 10px 9px 32px', borderRadius: '8px', border: 'none', fontSize: '13px', boxSizing: 'border-box' }}
+              style={{
+                width: '100%',
+                padding: '8px 10px 8px 32px',
+                borderRadius: '8px',
+                border: '1px solid #94a3b8',
+                fontSize: '13px',
+              }}
             />
           </div>
 
-          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-            <button onClick={() => searchAllIndia('kanoon')} style={{ flex: 1, minWidth: '130px', padding: '9px', borderRadius: '8px', border: 'none', background: '#16a34a', color: '#fff', fontWeight: 700, fontSize: '12px' }}>
-              🔍 Indian Kanoon Citations ↗
-            </button>
-            <button onClick={() => searchAllIndia('escr')} style={{ flex: 1, minWidth: '130px', padding: '9px', borderRadius: '8px', border: 'none', background: '#2563eb', color: '#fff', fontWeight: 700, fontSize: '12px' }}>
-              🏛️ Supreme Court e-SCR ↗
-            </button>
-            <button onClick={() => searchAllIndia('google')} style={{ flex: 1, minWidth: '110px', padding: '9px', borderRadius: '8px', border: 'none', background: '#ea580c', color: '#fff', fontWeight: 700, fontSize: '12px' }}>
-              🌐 Web Judgments ↗
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* महत्वपूर्ण Citation सेव करने का फॉर्म */}
-      <form onSubmit={saveCitation} style={{ background: '#fff', padding: '14px', borderRadius: '12px', border: '1px solid #cbd5e1', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-        <b style={{ fontSize: '14px', color: '#1e3a8a', display: 'flex', alignItems: 'center', gap: '5px' }}>
-          <BookmarkPlus size={16} /> जरूरी Citation / जजमेंट अपनी लाइब्रेरी में सेव करें
-        </b>
-        <input placeholder="केस का नाम व Citation नं (उदा. Lalita Kumari vs Govt of UP - 2014) *" value={cTitle} onChange={(e) => setCTitle(e.target.value)} required style={{ padding: '9px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12px' }} />
-        <div style={{ display: 'flex', gap: '8px' }}>
-          <select value={cCourt} onChange={(e) => setCCourt(e.target.value)} style={{ flex: 1, padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12px', fontWeight: 600 }}>
-            <option value="Supreme Court of India">Supreme Court of India</option>
-            <option value="Punjab & Haryana High Court">Punjab & Haryana High Court</option>
-            <option value="Other High Court">Other High Court</option>
-          </select>
-          <input placeholder="धारा / Act (जैसे: Sec 138 / BNS)" value={cSection} onChange={(e) => setCSection(e.target.value)} style={{ flex: 1, padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12px' }} />
-        </div>
-        <input placeholder="जजमेंट लिंक (URL - Optional)" value={cUrl} onChange={(e) => setCUrl(e.target.value)} style={{ padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12px' }} />
-        <input placeholder="मुख्य बात / बहस का पॉइंट (Notes)" value={cNotes} onChange={(e) => setCNotes(e.target.value)} style={{ padding: '8px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '12px' }} />
-        <button className="primary-btn" disabled={saving} style={{ padding: '9px', fontSize: '13px' }}>
-          {saving ? 'Saving...' : '💾 Citation सेव करें'}
-        </button>
-      </form>
-
-      {/* सेव किए गए Citations की लिस्ट */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-        <b style={{ fontSize: '14px', color: '#0f172a' }}>📚 मेरी सेव की हुई Citations लाइब्रेरी ({savedList.length})</b>
-        {savedList.map((item) => (
-          <div key={item.id} style={{ background: '#fff', padding: '12px', borderRadius: '12px', border: '1px solid #cbd5e1' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-              <div>
-                <b style={{ fontSize: '14px', color: '#1e3a8a' }}><Scale size={14} style={{ display: 'inline', marginRight: '4px' }} />{item.citation_title}</b>
-                <div style={{ fontSize: '11px', color: '#16a34a', fontWeight: 700, marginTop: '2px' }}>
-                  {item.court_name} {item.section_topic && `• ${item.section_topic}`}
-                </div>
-              </div>
-              <button onClick={() => deleteCitation(item.id)} style={{ background: 'none', border: 'none', color: '#dc2626' }}>
-                <Trash2 size={15} />
+          <div style={{ display: 'flex', gap: '5px', overflowX: 'auto', paddingBottom: '6px', marginBottom: '8px' }}>
+            {categories.map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setSelectedCat(cat)}
+                style={{
+                  padding: '4px 8px',
+                  borderRadius: '6px',
+                  fontSize: '11px',
+                  fontWeight: 700,
+                  whiteSpace: 'nowrap',
+                  border: selectedCat === cat ? '1px solid #1e3a8a' : '1px solid #cbd5e1',
+                  background: selectedCat === cat ? '#1e3a8a' : '#f1f5f9',
+                  color: selectedCat === cat ? '#ffffff' : '#334155',
+                }}
+              >
+                {cat === 'ALL' ? `सभी (${ALL_LAWS.length})` : cat}
               </button>
-            </div>
-            {item.key_notes && <div style={{ fontSize: '12px', color: '#334155', marginTop: '5px', background: '#f8fafc', padding: '6px 8px', borderRadius: '6px' }}>{item.key_notes}</div>}
-            {item.judgment_url && (
-              <a href={item.judgment_url} target="_blank" rel="noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', marginTop: '6px', fontSize: '11px', color: '#2563eb', fontWeight: 700 }}>
-                पूरा जजमेंट खोलें <ExternalLink size={11} />
-              </a>
+            ))}
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '350px', overflowY: 'auto' }}>
+            {filtered.length === 0 ? (
+              <div style={{ fontSize: '12px', color: '#64748b', textAlign: 'center', padding: '12px' }}>
+                कोई धारा नहीं मिली। कृपया दूसरा नंबर (जैसे 302, 420, 138, 482) लिखकर खोजें।
+              </div>
+            ) : (
+              filtered.map((item, idx) => (
+                <div key={idx} style={{ background: '#f8fafc', padding: '10px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                    <span style={{ fontSize: '11px', fontWeight: 700, background: '#dbeafe', color: '#1e40af', padding: '2px 6px', borderRadius: '4px' }}>
+                      {item.cat}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleCopy(item, idx)}
+                      style={{ background: 'none', border: 'none', color: '#2563eb', fontSize: '11px', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '3px' }}
+                    >
+                      {copiedIdx === idx ? <Check size={13} /> : <Copy size={13} />}
+                      {copiedIdx === idx ? 'कॉपी हो गया' : 'Copy'}
+                    </button>
+                  </div>
+                  <div style={{ fontWeight: 700, fontSize: '13px', color: '#0f172a' }}>{item.section} — {item.title}</div>
+                  <div style={{ fontSize: '12px', color: '#334155', marginTop: '3px' }}>{item.summary}</div>
+                  <div style={{ fontSize: '11px', color: '#b91c1c', fontWeight: 600, marginTop: '4px' }}>⚖️ {item.punishment}</div>
+                </div>
+              ))
             )}
           </div>
-        ))}
-      </div>
+        </div>
+      )}
     </div>
   );
-                                                                                                            }
+}
