@@ -106,9 +106,9 @@ export default function AdvocateCitations() {
   const searchExternal = (site: 'kanoon' | 'escr') => {
     const q = encodeURIComponent(query.trim() || 'Section 138 NI Act Supreme Court');
     if (site === 'kanoon') {
-      window.open('https://indiankanoon.org' + q, '_blank');
+      window.open('https://indiankanoon.org' + '/search/?formInput=' + q, '_blank');
     } else {
-      window.open('https://google.com' + q + '+site:sci.gov.in', '_blank');
+      window.open('https://google.com' + '/search?q=site:sci.gov.in+' + q, '_blank');
     }
   };
 
