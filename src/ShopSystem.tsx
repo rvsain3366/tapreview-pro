@@ -809,7 +809,7 @@ export function ShopkeeperApp({ session, onLogout }: { session: any; onLogout: (
             5 दुकानें या एडवोकेट चैंबर जोड़ने और उनके QR एक्टिव होने पर ₹250 सीधे खाते में!
           </div>
           <a
-            href={`https://wa.me{encodeURIComponent(
+            href={'https://wa.me' + encodeURIComponent(
               `नमस्ते! मैं अपने चैंबर के लिए डिजिटल केस फाइल व लीगल सिस्टम (Powered by Ravkirkesh) इस्तेमाल कर रहा हूँ। आप भी जुड़ें — मेरा रेफरल कोड: ${shop?.referral_code || shop?.shop_slug} | लिंक: ${window.location.origin}`
             )}`}
             target="_blank"
