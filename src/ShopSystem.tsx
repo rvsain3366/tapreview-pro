@@ -793,7 +793,65 @@ export function ShopkeeperApp({ session, onLogout }: { session: any; onLogout: (
             </div>
           </>
         )}
-               <LegalDraftGenerator advocateName={shop?.shop_name} />
+                       <LegalDraftGenerator advocateName={shop?.shop_name} />
+
+        <IndiaPostTracker />
+
+        {/* Refer & Earn ₹50 (एडवोकेट के लिए भी) */}
+        <div style={{ background: '#eff6ff', border: '1.5px solid #93c5fd', padding: '12px', borderRadius: '12px', marginTop: '12px', marginBottom: '12px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+            <b style={{ fontSize: '13px', color: '#1e3a8a' }}>🎁 Refer & Earn ₹50 / दुकान या चैंबर</b>
+            <span style={{ background: '#1e3a8a', color: '#fff', padding: '2px 8px', borderRadius: '6px', fontSize: '11px', fontWeight: 700 }}>
+              Code: {shop?.referral_code || shop?.shop_slug}
+            </span>
+          </div>
+          <div style={{ fontSize: '11px', color: '#334155', marginBottom: '8px' }}>
+            5 दुकानें या एडवोकेट चैंबर जोड़ने और उनके QR एक्टिव होने पर ₹250 सीधे खाते में!
+          </div>
+          <a
+            href={`https://wa.me{encodeURIComponent(
+              `नमस्ते! मैं अपने चैंबर के लिए डिजिटल केस फाइल व लीगल सिस्टम (Powered by Ravkirkesh) इस्तेमाल कर रहा हूँ। आप भी जुड़ें — मेरा रेफरल कोड: ${shop?.referral_code || shop?.shop_slug} | लिंक: ${window.location.origin}`
+            )}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{
+              display: 'block',
+              textAlign: 'center',
+              background: '#16a34a',
+              color: '#fff',
+              padding: '9px',
+              borderRadius: '8px',
+              fontWeight: 700,
+              fontSize: '12.5px',
+              textDecoration: 'none',
+            }}
+          >
+            📲 WhatsApp पर आगे शेयर करें (₹50 कमाएं)
+          </a>
+        </div>
+
+        {/* वाहन / चालान Pay / सरकारी बीमा / PUC (एडवोकेट के लिए भी) */}
+        <div style={{ marginBottom: '14px' }}>
+          <button
+            type="button"
+            onClick={() => setTab(tab === 'vehicle' ? 'stock' : 'vehicle')}
+            style={{
+              width: '100%',
+              padding: '11px',
+              borderRadius: '10px',
+              border: '1.5px solid #2563eb',
+              background: tab === 'vehicle' ? '#1e3a8a' : '#eff6ff',
+              color: tab === 'vehicle' ? '#fff' : '#1e3a8a',
+              fontWeight: 700,
+              fontSize: '13px',
+              cursor: 'pointer',
+            }}
+          >
+            🚗 वाहन / चालान Pay / सरकारी बीमा / PUC {tab === 'vehicle' ? '▲ बंद करें' : '▼ खोलें'}
+          </button>
+          {tab === 'vehicle' && <VehicleManager ownerUserId={shop.owner_user_id} />}
+        </div>
+         
        
       </div>
     );
